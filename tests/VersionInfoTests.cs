@@ -23,6 +23,21 @@ namespace FastDownload.Tests
         }
 
         [TestMethod]
+        [DataRow(40, true)]
+        [DataRow(41, false)]
+        [DataRow(63, false)]
+        [DataRow(64, true)]
+        [DataRow(65, false)]
+        public void BothVersionFormatsRequireCompleteGitObjectIds(int length, bool valid)
+        {
+            string hash = new string('a', length);
+            Assert.AreEqual(valid, VersionInfo.TryParseDebug("1.0.0+" + hash, out var debug));
+            Assert.AreEqual(valid, VersionInfo.TryParse("2026.12.26-aaaaaaaa+" + hash, out var release));
+            Assert.AreEqual(valid ? hash : null, debug?.LongHash);
+            Assert.AreEqual(valid ? hash : null, release?.LongHash);
+        }
+
+        [TestMethod]
         public void TryParseDebug_ValidDebugVersion_ReturnsTrueAndParsesCorrectly()
         {
             string validDebugVersion = "1.0.0+2b92d677b034173848ef88f604a35c1dc40f7be0";

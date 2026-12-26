@@ -8,12 +8,15 @@ namespace FastDownload.Utilities
 {
     public record VersionInfo(DateTime? Date, string ShortHash, string LongHash, string? Source = null)
     {
+        // Git repositories can use SHA-1 or SHA-256 object IDs.
+        private const string CommitId = @"(?<LongHash>[a-f0-9]{40}|[a-f0-9]{64})";
+
         private static readonly Regex VersionPattern = new Regex(
-            @"^(?<Year>\d{4})\.(?<Month>\d{2})\.(?<Day>\d{2})-(?<ShortHash>[a-f0-9]{8})\+(?<LongHash>[a-f0-9]{40})$",
+            @"^(?<Year>\d{4})\.(?<Month>\d{2})\.(?<Day>\d{2})-(?<ShortHash>[a-f0-9]{8})\+" + CommitId + "$",
             RegexOptions.Compiled);
 
         private static readonly Regex DebugVersionPattern = new Regex(
-            @"^1\.0\.0\+(?<LongHash>[a-f0-9]{40})$",
+            @"^1\.0\.0\+" + CommitId + "$",
             RegexOptions.Compiled);
 
         public static bool TryParse(string version, out VersionInfo? result)
