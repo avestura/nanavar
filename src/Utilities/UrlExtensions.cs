@@ -8,7 +8,9 @@ namespace FastDownload.Utilities
     {
         public static bool UseAzureCredentials(this Uri uri)
         {
-            if (uri.Host.Contains(".blob.core.windows.net") || uri.Host.Contains(".azurefd.net"))
+            if (uri.Scheme == Uri.UriSchemeHttps &&
+                (uri.Host.EndsWith(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase) ||
+                 uri.Host.EndsWith(".azurefd.net", StringComparison.OrdinalIgnoreCase)))
             {
                 if (string.IsNullOrEmpty(uri.Query))
                 {

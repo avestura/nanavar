@@ -1,0 +1,36 @@
+# WS1 · Transfer engine
+
+**Status** Implemented. Local HTTP and archive tests run on Windows. Cloud, multi-machine and Hyper-V checks are open.
+
+## Acceptance criteria
+
+| Feature | Behavior and defaults | UI |
+| --- | --- | --- |
+| Parallel ranges | Probe byte zero, inspect the archive footer and validate returned ranges. Up to 8 workers pull pending segments. Plain files start with a maximum of 8 MiB and use smaller aligned segments toward the end. Fixed chunks are available. | New download → Performance |
+| Direct writes | Use unbuffered write-through on Windows. Allocate a sparse staging file, trim alignment padding and clear its sparse flag for dense results. | Disk & integrity |
+| Write pipeline | Two writers, two decoders, two buffers per batch and two pending writes per writer. Async I/O is optional. | Disk & integrity |
+| Bandwidth | Each download has an independent cap. Zero disables the cap. The minimum is the lower bound for adaptive throttling after service retries. Throughput depends on the network, server and storage. UI MB values use powers of 1024. | Performance |
+| Timeouts | Default chunk timeout of 10 minutes. No overall time limit by default. | Performance or Blocks |
+| Sparse files | Optionally skip zero regions and trim aligned edges. Archives with sparse mappings use their recorded regions. Deduplicate ordinary archive blocks by raw hash. | Disk & integrity |
+| Uploads | Stage Azure block blobs with four workers and 8 MiB blocks by default. Raw mode writes only source bytes. Archive mode writes a FastDownload footer. Overwrite requires confirmation. | Upload → Blocks |
+| Compression | Choose None, GZip, Deflate, Brotli, Lz4 or Zstd. Select fastest, optimal or smallest size and sparse handling of None, SkipHoles or Compact. | Upload → Blocks |
+| Integrity | Select supported BuildXL raw and compressed hash types. Defaults are SHA256 and Murmur. The reader checks compressed bytes, expanded data and the archive block sequence. | Upload → Blocks |
+| Manifests | Export the FastDownload V0 JSON from a block archive. Import the JSON to require the remote archive to match it before writing. Plain HTTP downloads use a separate automatic resume checkpoint. | Transfer menu → Export manifest, New download → Disk & integrity |
+| Outbound proxy | Use HTTP, HTTPS, SOCKS4 or SOCKS5 for probes, metadata and data requests. An empty URL follows the system default. | Settings or Network |
+| Shared concurrency | Supply the same writable Azure Blob folder URL across participating computers. Defaults are 3 slots, 30 s keep-alive, 5 s polling and 1% cleanup probability. | Network |
+| Proxy chain | Opt in per transfer. Supply the semaphore folder, common scope and chunk size, free listening port, protocol, buffer and shutdown delay. Fixed ranges keep peer indexes compatible. | Peer sharing |
+
+## Operational notes
+
+Use a time-limited Azure SAS URL with the required read and write permissions or a managed identity for Azure uploads and semaphore access. Private downloads should include their own read SAS. The outbound download proxy is distinct from the peer server. Sharing exposes chunks on the configured port on all interfaces. Use only on a trusted network with appropriately restricted firewall access. HTTPS is the default. Plain HTTP exposes the contents on the network.
+
+Ordinary non-range HTTP servers fall back to a sequential stream with no segmented resume. Single-stream mode cannot validate an embedded FastDownload archive or serve the peer chain. Limits and write-through still apply. A block archive uses the producer's block boundaries. Deduplication is skipped for sparse mappings and peer chains.
+
+## Verification
+
+- [x] Loopback tests cover one byte, zero bytes, uneven tails, a non-range server, a proxy, a low bandwidth cap, zero skipping, cancellation and replacement of the source entity.
+- [x] Local archive round trips cover every compressor, raw byte output and exported metadata.
+- [x] Upstream tests cover the Azure emulator, block storage, rate adjustment and peer HTTP and HTTPS.
+- [ ] On two machines, verify common scope, retry after disconnect and peer traffic counters with a disposable Azure folder.
+- [ ] Check mounting a completed non-sparse VHD with Hyper-V.
+- [ ] Benchmark combinations of queue limits, connections and block sizes on the same file and machine. Record elapsed time, transferred bytes, peak working set and retries.

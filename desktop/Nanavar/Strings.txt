@@ -1,0 +1,191 @@
+Downloads|Downloads|دانلودها
+Uploads|Uploads|آپلودها
+Scheduled|Scheduled|زمان‌بندی‌شده
+Done|Completed|تکمیل‌شده
+Error|Failed|ناموفق
+Queued|Queued|در صف
+InProgress|In progress|در حال انتقال
+Paused|Paused|متوقف‌شده
+Pausing|Pausing…|در حال توقف…
+AllStates|All statuses|همه وضعیت‌ها
+Status|Status|وضعیت
+Queues|QUEUES|صف‌ها
+Queue|Queue|صف
+AddQueue|New queue|صف جدید
+QueueName|Queue name|نام صف
+Default|Default queue|صف پیش‌فرض
+EditQueue|Edit queue|ویرایش صف
+RunEnabled|Run this queue|اجرای این صف
+QueueHelp|Stopping a queue pauses its transfers. Starting it continues them in order.|توقف صف، انتقال‌های آن را موقتاً متوقف می‌کند. با شروع صف، انتقال‌ها به ترتیب ادامه پیدا می‌کنند.
+QueueStopped|This queue is stopped. Start it when you’re ready.|این صف متوقف است. برای ادامه، صف را شروع کنید.
+Running|Running|فعال
+Stopped|Stopped|متوقف
+Limit|Simultaneous transfers|انتقال‌های هم‌زمان
+StartQueue|Start queue|شروع صف
+StopQueue|Stop queue|توقف صف
+Tags|TAGS|برچسب‌ها
+TagsInput|Tags, separated by commas|برچسب‌ها با جداکنندهٔ ویرگول
+EditTags|Edit tags, queue & schedule|ویرایش برچسب، صف و زمان
+Search|Search by name, host or tag|جست‌وجو با نام، میزبان یا برچسب
+Newest|Newest first|جدیدترین در ابتدا
+Oldest|Oldest first|قدیمی‌ترین در ابتدا
+OpenFolder|Open folder|باز کردن پوشه
+Upload|Upload|آپلود
+NewUpload|New upload|آپلود جدید
+NewDownload|New download|دانلود جدید
+AddDownload|Add to queue|افزودن به صف
+AddUpload|Add upload|افزودن آپلود
+Paste|Paste links|جای‌گذاری پیوندها
+Reset|Clear filters|پاک کردن فیلترها
+EmptyDownloads|No downloads yet|هنوز دانلودی ندارید
+BodyDownloads|Paste a link or drop a list of URLs here to get started.|برای شروع، یک پیوند جای‌گذاری کنید یا فهرست پیوندها را اینجا رها کنید.
+EmptyUploads|Upload a file to Azure|آپلود فایل در Azure
+BodyUploads|Send a raw file or compress it in blocks with a FastDownload manifest.|فایل را خام بفرستید یا آن را به‌صورت بلوکی همراه با مانیفست FastDownload فشرده کنید.
+EmptyScheduled|No scheduled transfers|انتقال زمان‌بندی‌شده‌ای ندارید
+BodyScheduled|Choose a date and time when adding a transfer.|هنگام افزودن انتقال، تاریخ و زمان شروع را تعیین کنید.
+EmptyDone|No completed transfers|انتقال تکمیل‌شده‌ای ندارید
+BodyDone|Finished downloads and uploads will appear here.|دانلودها و آپلودهای تکمیل‌شده اینجا دیده می‌شوند.
+EmptyError|No failed transfers|انتقال ناموفقی ندارید
+BodyError|If a transfer fails, you can retry it here.|در صورت خطا، می‌توانید انتقال را اینجا دوباره شروع کنید.
+EmptyQueue|This queue is empty|این صف خالی است
+BodyQueue|Add links to download files with this queue’s limits.|برای دانلود با محدودیت‌های این صف، پیوند اضافه کنید.
+EmptyTags|No transfers with this tag|انتقالی با این برچسب وجود ندارد
+BodyTags|Add a transfer or choose another tag.|انتقالی اضافه کنید یا برچسب دیگری انتخاب کنید.
+EmptyNoResults|No matching transfers|نتیجه‌ای پیدا نشد
+BodyNoResults|Try a different search or clear the status filter.|جست‌وجوی دیگری انجام دهید یا فیلتر وضعیت را پاک کنید.
+Idle|No active transfers|انتقال فعالی وجود ندارد
+Active|active|فعال
+Remaining|Time left|زمان باقی‌مانده
+Minimize|Minimize|کمینه کردن
+Maximize|Maximize|بیشینه کردن
+Close|Close|بستن
+Pause|Pause|توقف موقت
+Resume|Resume|ادامه
+StartNow|Start now|شروع فوری
+Retry|Retry|تلاش مجدد
+More|More actions|گزینه‌های بیشتر
+Details|Transfer details|جزئیات انتقال
+Export|Export manifest|ذخیرهٔ مانیفست
+Remove|Remove from list|حذف از فهرست
+ConfirmRemove|Remove this entry and its partial data? Completed files will be kept.|این مورد و داده‌های ناقص آن حذف شوند؟ فایل‌های کامل باقی می‌مانند.
+Settings|Settings|تنظیمات
+Language|Language|زبان
+Theme|Appearance|ظاهر
+System|Use system setting|هماهنگ با ویندوز
+Dark|Dark|تیره
+Light|Light|روشن
+Destination|Save to|پوشهٔ ذخیره
+GlobalLimit|Maximum active transfers across all queues|حداکثر انتقال هم‌زمان در همهٔ صف‌ها
+CheckOnLaunch|Check for updates at startup|بررسی به‌روزرسانی هنگام اجرا
+CheckUpdates|Check for updates|بررسی به‌روزرسانی
+UpdateReady|View new release|مشاهدهٔ نسخهٔ جدید
+UpToDate|No newer stable release was found.|نسخهٔ پایدار جدیدتری پیدا نشد.
+UpdateFailed|Couldn’t check GitHub Releases. Please try again later.|بررسی نسخه‌ها در گیت‌هاب ممکن نشد. بعداً دوباره تلاش کنید.
+Save|Save|ذخیره
+Cancel|Cancel|انصراف
+Browse|Browse|انتخاب
+Later|Schedule for later|زمان‌بندی برای بعد
+Date|Local date|تاریخ محلی
+Time|Local time (HH:mm)|زمان محلی (ساعت و دقیقه)
+LaterHelp|Keep Nanavar open. Missed transfers start the next time you open it.|نان‌آور را باز نگه دارید. انتقال‌های عقب‌افتاده در اجرای بعدی شروع می‌شوند.
+SourceFile|File to upload|فایل برای آپلود
+Target|Azure block blob URL|نشانی بلوک بلاب Azure
+UploadHelp|Use an HTTPS blob URL with a SAS token or Azure managed identity.|از نشانی HTTPS به همراه توکن SAS یا هویت مدیریت‌شدهٔ Azure استفاده کنید.
+Links|Download links|پیوندهای دانلود
+LinkHelp|Enter one HTTP or HTTPS link per line.|در هر خط یک پیوند HTTP یا HTTPS وارد کنید.
+UniqueLinks|Unique links|پیوندهای یکتا
+Performance|Performance|کارایی
+Blocks|Blocks|بلوک‌ها
+Connections|Connections (1–64)|اتصال‌ها (۱ تا ۶۴)
+ChunkSize|Max chunk size (MB)|حداکثر اندازهٔ قطعه (مگابایت)
+BlockSize|Block size (MB)|اندازهٔ بلوک (مگابایت)
+Memory|Memory for one batch of buffers|حافظهٔ یک دسته بافر
+Timeout|Transfer timeout in minutes (0 for unlimited)|مهلت انتقال به دقیقه (۰ برای نامحدود)
+Adaptive|Adapt segment size to the file|تنظیم خودکار اندازهٔ قطعه با توجه به فایل
+AdaptiveHelp|Smaller files use shorter ranges to keep connections busy. Archives use their original blocks.|برای فایل‌های کوچک‌تر، قطعات کوتاه‌تر انتخاب می‌شوند. بایگانی‌ها از بلوک‌های اصلی استفاده می‌کنند.
+MaxRate|Maximum MB/s|حداکثر مگابایت در ثانیه
+MinRate|Minimum MB/s|حداقل مگابایت در ثانیه
+RateHelp|Set both to 0 for unlimited speed. The minimum sets the floor for automatic throttling after retries.|برای سرعت نامحدود هر دو را صفر بگذارید. حداقل، کف محدودیت خودکار سرعت پس از تلاش مجدد است.
+ChunkTimeout|Chunk timeout in minutes|مهلت هر قطعه به دقیقه
+Disk|Disk & integrity|دیسک و صحت
+Direct|Direct writes without disk buffering|نوشتن مستقیم بدون بافر دیسک
+DirectHelp|For mount-ready VHDs, keep direct writes on and zero skipping off.|برای آماده بودن دیسک مجازی، نوشتن مستقیم را روشن و رد کردن صفرها را خاموش نگه دارید.
+Sparse|Use sparse allocation|تخصیص پراکندهٔ فایل
+Zeros|Skip zero-only regions|رد کردن ناحیه‌های تمام‌صفر
+Dedupe|Download duplicate archive blocks once|دانلود بلوک‌های تکراری فقط یک‌بار
+AsyncIO|Asynchronous disk writes|نوشتن ناهمگام روی دیسک
+Writers|Write workers|تعداد نویسنده‌ها
+Decoders|Decompression workers|تعداد پردازشگرهای استخراج
+BatchSize|Buffers per write|بافر در هر نوشتن
+Pending|Pending writes per worker|نوشتن‌های معلق برای هر پردازشگر
+Expected|Import FastDownload manifest (optional)|ورود مانیفست FastDownload (اختیاری)
+ManifestHelp|Compare the JSON with the embedded manifest before writing. Export it from transfer details.|پیش از نوشتن، JSON با مانیفست داخلی مقایسه می‌شود. از بخش جزئیات می‌توانید آن را ذخیره کنید.
+Network|Network|شبکه
+Proxy|Download proxy URL|نشانی پروکسی دانلود
+ProxyHelp|HTTP, HTTPS, SOCKS4 or SOCKS5. Leave blank to follow Windows proxy settings.|از HTTP، HTTPS، SOCKS4 یا SOCKS5 استفاده کنید. برای تنظیمات ویندوز، خالی بگذارید.
+Semaphore|Azure semaphore folder URL (optional)|نشانی پوشهٔ سمافور Azure (اختیاری)
+SemaphoreHelp|Machines sharing this Azure Blob folder take turns using the available download slots.|رایانه‌هایی که از این پوشهٔ Azure Blob استفاده می‌کنند، به نوبت سهمیهٔ دانلود می‌گیرند.
+Slots|Shared download slots|سهمیهٔ دانلود مشترک
+KeepAlive|Keep-alive (seconds)|زمان زنده نگه‌داشتن (ثانیه)
+Recheck|Recheck (seconds)|بررسی دوباره (ثانیه)
+Cleanup|Expired slot cleanup (%)|پاک‌سازی سهمیهٔ منقضی (%)
+Peer|Peer sharing|هم‌رسانی
+Share|Share chunks with other machines|اشتراک قطعه‌ها با رایانه‌های دیگر
+ShareHelp|Set an Azure semaphore folder under Network. Use the same scope, chunk size and a free port on each machine. Sharing uses fixed ranges without deduplication.|در بخش شبکه پوشهٔ سمافور Azure را تعیین کنید. در هر رایانه از محدوده و اندازهٔ قطعهٔ یکسان و درگاه آزاد استفاده کنید. قطعه‌ها ثابت‌اند و موارد تکراری حذف نمی‌شوند.
+ShareWarning|Only enable on a trusted network. The server listens on all interfaces and shares file contents with peers. HTTP sends data in clear text.|فقط در شبکهٔ مطمئن فعال کنید. سرور روی همهٔ رابط‌ها گوش می‌دهد و فایل را به اشتراک می‌گذارد. HTTP داده‌ها را بدون رمزنگاری می‌فرستد.
+Scope|Sharing scope|محدودهٔ اشتراک
+Port|Listening port|درگاه شنود
+Protocol|Protocol|پروتکل
+Cache|Peer buffer (MB)|بافر اشتراک (مگابایت)
+Delay|Shutdown delay (seconds)|تأخیر توقف (ثانیه)
+Overwrite|Replace an existing blob|جایگزینی بلاب موجود
+ConfirmOverwrite|Allow replacement of the destination blob when this upload finishes?|پس از پایان آپلود، بلاب مقصد جایگزین شود؟
+OverwriteDeclined|Replacement cancelled.|جایگزینی لغو شد.
+Raw|Raw file without compression or manifest|فایل خام بدون فشرده‌سازی و مانیفست
+Compression|Compression|فشرده‌سازی
+Level|Compression level|سطح فشرده‌سازی
+Fastest|Fastest|سریع‌ترین
+Optimal|Optimal|بهینه
+SmallestSize|Smallest size|کمترین حجم
+None|None|هیچ‌کدام
+Hash|Original block hash|هش بلوک اصلی
+Checksum|Compressed checksum|چک‌سام بلوک فشرده
+SparseMode|Sparse file handling|پردازش فایل پراکنده
+SkipHoles|Skip holes|رد کردن فضای خالی
+Compact|Compact regions|فشرده‌کردن ناحیه‌ها
+ArchiveHelp|Blocks are verified during download. Use the transfer menu to export the JSON manifest.|صحت بلوک‌ها هنگام دانلود بررسی می‌شود. برای ذخیرهٔ مانیفست JSON از منوی انتقال استفاده کنید.
+LocalPath|Local file|فایل محلی
+Remote|Remote address|نشانی راه دور
+Workers|connections|اتصال
+Single|Single stream|تک‌اتصالی
+Parallel|Parallel ranges|قطعه‌های موازی
+Retries|Retries|تلاش مجدد
+StreamHelp|This server ignores byte ranges. Resuming starts a fresh stream.|این سرور از درخواست بازه پشتیبانی نمی‌کند. ادامهٔ دانلود از ابتدا خواهد بود.
+OpenError|Cannot open the library. Check for another Nanavar window, folder permissions and the Windows account that saved it.|کتابخانه باز نشد. پنجرهٔ دیگر نان‌آور، دسترسی پوشه و حساب ویندوز را بررسی کنید.
+SaveError|Cannot save the library. Check free space and folder permissions.|ذخیرهٔ کتابخانه ممکن نیست. فضای خالی و دسترسی پوشه را بررسی کنید.
+ClipboardError|Couldn’t read the clipboard.|خواندن کلیپ‌بورد ممکن نشد.
+InvalidLimits|Check connections, block size (1–256 MB), worker counts and timeouts.|اتصال‌ها، اندازهٔ بلوک (۱ تا ۲۵۶ مگابایت)، پردازشگرها و مهلت را بررسی کنید.
+InvalidSpeed|The minimum must be between zero and the maximum.|حداقل باید بین صفر و حداکثر باشد.
+InvalidProxy|Enter a proxy URL with a supported scheme, host and port.|نشانی پروکسی را با پروتکل، میزبان و درگاه معتبر وارد کنید.
+InvalidShare|Check the Azure folder, scope, port and peer settings.|پوشهٔ Azure، محدوده، درگاه و تنظیمات اشتراک را بررسی کنید.
+InvalidBlob|Check the HTTPS folder URL and shared slot settings.|نشانی HTTPS پوشه و تنظیمات سهمیه را بررسی کنید.
+InvalidManifest|Select an existing manifest file.|یک فایل مانیفست موجود انتخاب کنید.
+InvalidLinks|Use valid HTTP or HTTPS links without embedded credentials.|پیوندهای HTTP یا HTTPS معتبر و بدون اطلاعات ورود وارد کنید.
+InvalidFolder|Choose a valid destination folder.|پوشهٔ مقصد معتبر انتخاب کنید.
+InvalidTarget|Enter one HTTPS URL pointing to a blob.|یک نشانی HTTPS برای بلاب وارد کنید.
+InvalidTime|Choose a future date and time in 24-hour format.|تاریخ و ساعت آینده را به قالب ۲۴ ساعته وارد کنید.
+InvalidLimit|Enter a limit from 1 to 32.|محدودیت را از ۱ تا ۳۲ وارد کنید.
+InvalidName|Enter a unique name of up to 60 characters.|نام یکتا با حداکثر ۶۰ نویسه وارد کنید.
+NumberError|Use whole, non-negative numbers.|عدد صحیح نامنفی وارد کنید.
+CheckInput|Check the highlighted fields and try again.|ورودی‌ها را بررسی و دوباره تلاش کنید.
+OneManifest|Use a separate manifest for each file.|برای هر فایل از مانیفست جداگانه استفاده کنید.
+MissingFile|Choose an existing file.|فایل موجود انتخاب کنید.
+ManifestMismatch|The imported manifest does not match this archive.|مانیفست واردشده با این بایگانی همخوانی ندارد.
+RequiresRange|Peer sharing and archive checks require HTTP range support.|اشتراک و بررسی بایگانی به پشتیبانی بازهٔ HTTP نیاز دارند.
+AlreadyExists|The destination already exists. Choose another location.|مقصد از قبل وجود دارد. محل دیگری انتخاب کنید.
+NetworkError|Connection failed. Check the link and proxy.|اتصال ناموفق بود. پیوند و پروکسی را بررسی کنید.
+AccessDenied|Access denied. Check permissions.|دسترسی رد شد. مجوزها را بررسی کنید.
+IntegrityError|Invalid metadata or file contents.|فراداده یا محتوای فایل نامعتبر است.
+DiskError|File operation failed. Check free space and permissions.|عملیات فایل ناموفق بود. فضا و دسترسی را بررسی کنید.
+TimedOut|The transfer timed out.|مهلت انتقال به پایان رسید.
+TransferError|Transfer failed. Check the source and transfer settings.|انتقال ناموفق بود. مبدأ و تنظیمات انتقال را بررسی کنید.

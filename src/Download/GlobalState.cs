@@ -167,7 +167,7 @@ internal sealed class GlobalState
         {
             FullMode = BoundedChannelFullMode.Wait,
             AllowSynchronousContinuations = false,
-            SingleReader = true,
+            SingleReader = input.MaximumWriteConcurrency == 1,
             SingleWriter = false,
         });
 
@@ -188,13 +188,14 @@ internal sealed class GlobalState
         if (input.Arguments.MaximumDownloadMbps > 0)
         {
             var period = TimeSpan.FromSeconds(1);
-            DownloadRateLimiter = new SpeedRateLimiter(input.Arguments.MaximumDownloadMbps, period);
+            // Reserve bytes instead of rounded-up megabytes, including small tails.
+            DownloadRateLimiter = new SpeedRateLimiter(input.Arguments.MaximumDownloadMbps << 20, TimeSpan.FromMilliseconds(125));
             DownloadRateAdjuster = new SpeedRateAdjuster(
                 DownloadRateLimiter,
                 Statistics,
                 new SpeedRateAdjuster.Settings(
-                    MinimumRate: input.Arguments.MinimumDownloadMbps,
-                    MaximumRate: input.Arguments.MaximumDownloadMbps,
+                    MinimumRate: input.Arguments.MinimumDownloadMbps << 20,
+                    MaximumRate: input.Arguments.MaximumDownloadMbps << 20,
                     Period: period));
         }
     }
@@ -253,7 +254,33 @@ internal sealed class GlobalState
 
     public async ValueTask QueueWriteAsync(WriteItem sourceItem, CancellationToken cancellationToken)
     {
+        // Only the aligned prefix belongs to this range. Writing the whole
+        // allocation would overwrite the next range.
+        if (Input.Manifest == null && Input.Arguments.AdaptiveChunks)
+        {
+            int extent = checked((int)sourceItem.Work.Destination.AlignTo(Input.Alignment).Length);
+            sourceItem = sourceItem with { Buffer = sourceItem.Buffer[..extent] };
+        }
         List<WriteItem> writeItems = ProcessWriteItem(sourceItem);
+        var work = sourceItem.Work;
+        var length = work.GetWrittenLength();
+        if (Input.Arguments.SkipZeroRegions)
+        {
+            Statistics.Increment(Counters.BytesTrimmed, length - writeItems.Sum(w => w.Work.Destination.Length));
+        }
+
+        if (Input.Arguments.Session is { } session)
+        {
+            // A single network block can fan out to multiple sparse or duplicate writes.
+            int pending = writeItems.Count;
+            if (pending == 0) session.Complete(work.ChunkIndex, length);
+            void Written()
+            {
+                if (Interlocked.Decrement(ref pending) == 0) session.Complete(work.ChunkIndex, length);
+            }
+            for (var i = 0; i < writeItems.Count; i++)
+                writeItems[i] = writeItems[i] with { Written = Written };
+        }
 
         using var timer = Statistics.TrackDuration(TimeCounters.QueueWriteWaitTime);
         long bytesWriteQueued = 0;
@@ -294,9 +321,10 @@ internal sealed class GlobalState
 
         Chunk? trimmedRegion = null;
 
-        if (Input.Arguments.SkipZeroRegions)
+        if (Input.Arguments.SkipZeroRegions && sourceItem.Work.SparseRegions == null)
         {
-            trimmedRegion = sourceItem.Buffer.Span.GetTrimRegion().AlignTo(Input.Alignment);
+            var data = sourceItem.Buffer.Span[..(int)sourceItem.Work.Destination.Length];
+            trimmedRegion = data.GetTrimRegion().AlignTo(Input.Alignment);
             if (trimmedRegion.Value.Length == 0)
             {
                 // The whole buffer is filled with zeros. Skip it.
@@ -361,8 +389,7 @@ internal sealed class GlobalState
             {
                 var writeItem = writeItems[i];
                 var destination = writeItem.Work.Destination;
-                var targetBlock = destination.AlignTo(Input.ChunkSize);
-                var targetRegion = trimmedRegion.Value.Shift(targetBlock.Start);
+                var targetRegion = trimmedRegion.Value.Shift(destination.Start);
                 if (targetRegion.Intersect(destination) is { } updatedDestination)
                 {
                     writeItems[i] = writeItem with
@@ -372,7 +399,7 @@ internal sealed class GlobalState
                             Destination = updatedDestination
                         },
 
-                        Buffer = writeItem.Buffer.Slice((int)(updatedDestination.Start - destination.Start), (int)updatedDestination.Length)
+                        Buffer = writeItem.Buffer.Slice((int)(updatedDestination.Start - destination.Start), (int)targetRegion.Length)
                     };
                 }
                 else
@@ -451,6 +478,7 @@ internal sealed class GlobalState
         await Task.Yield();
 
         using var _1 = Statistics.TrackDuration(TimeCounters.TotalWallClockTime);
+        Task[] workers = [];
 
         try
         {
@@ -464,6 +492,10 @@ internal sealed class GlobalState
 
             var decompressionWorkers = CreateDecompressionWorkersAsync();
             var writeWorkers = CreateWriteWorkersAsync();
+            workers = [downloadWorkers, decompressionWorkers, writeWorkers];
+            // A failed consumer must also wake producers blocked on a full channel.
+            foreach (var worker in workers)
+                _ = worker.ContinueWith(_ => CancellationTokenSource.Cancel(), TaskContinuationOptions.OnlyOnFaulted);
 
             // Dispose of the BlobDownloadSemaphore here so that we unblock other
             // downloaders as soon as possible without waiting for decompression and writing to complete.
@@ -503,6 +535,9 @@ internal sealed class GlobalState
             DecompressionQueue.Writer.TryComplete();
             PendingWriteChannel.Writer.TryComplete();
             CancellationTokenSource.Cancel();
+            // Pausing can immediately be followed by reopening the same file. Always
+            // drain writers before closing the file or freeing their pinned buffers.
+            await Task.WhenAll(workers).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
             if (ChunkServer != null)
             {
@@ -581,6 +616,15 @@ internal sealed class GlobalState
     {
         foreach (var item in Input.Items)
         {
+            if (Input.Arguments.Session?.IsComplete(item.ChunkIndex) == true)
+            {
+                // Resumed blocks aren't in the peer cache. Let peers fall back to the origin.
+                ChunkHost?.CancelChunk(item);
+                Statistics.Increment(Counters.BytesWritten, item.GetWrittenLength());
+                if (item.RawHash != null)
+                    MerkleHasher.AddMany((item.Destinations ?? [item]).Select(w => (MerkleHasher.Block)w));
+                continue;
+            }
             DownloadQueue.Enqueue(new DownloadItem(item));
         }
     }

@@ -18,6 +18,7 @@ namespace FastDownload.Download;
 
 internal readonly record struct RemoteFileMetadata(long FileSizeBytes, string? ETag, Manifest? Manifest)
 {
+    public DateTimeOffset? LastModified { get; init; }
     private static readonly Logger Logger = LogManager.GetLogger(nameof(RemoteFileMetadata));
 
     private static readonly TimeSpan FetchTimeout = TimeSpan.FromMinutes(5);
@@ -128,20 +129,26 @@ internal readonly record struct RemoteFileMetadata(long FileSizeBytes, string? E
                     // no chance of working anyways.
                     var range = new Chunk(0, 1);
                     var response = await httpClient.RangeDownloadAsync(uri, range, completionOption: HttpCompletionOption.ResponseHeadersRead, cancellationToken: cancellationToken);
-                    response.EnsureSuccessStatusCode();
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        using (response) response.EnsureSuccessStatusCode();
+                    }
 
                     return response;
                 }, cancellationToken);
 
             var contentRange = response.Content.Headers.ContentRange ?? throw new InvalidOperationException($"Content-Range header not found in GET response from URI {uri.Scrub()}");
             var fileSizeBytes = contentRange.Length ?? throw new InvalidOperationException($"Content-Range header missing Length in GET response from URI {uri.Scrub()}");
-            var etag = response.Headers.ETag?.Tag;
+            var etag = response.Headers.ETag is { IsWeak: false } tag ? tag.Tag : null;
 
-            return new RemoteFileMetadata(fileSizeBytes, etag, Manifest: null);
+            return new RemoteFileMetadata(fileSizeBytes, etag, Manifest: null)
+            {
+                LastModified = response.Content.Headers.LastModified
+            };
         }
         catch (HttpRequestException e)
         {
-            throw new InvalidOperationException("Failed to send HEAD request to input URI", e);
+            throw new InvalidOperationException("Failed to read remote file metadata", e);
         }
     }
 

@@ -151,7 +151,7 @@ namespace FastDownload.Utilities
                     }
                 }
 
-                Logger.Info($"Adjusting target speed rate from {currentRate} MB to {targetRate.Value} MB (Period: {_limiter.Period}, Retry Count: {totalRetryCount - _state.PreviousRetryCount}, Success Streak: {nextStableState.SuccessStreak}, Jitter: {jitter.TotalMilliseconds}ms)");
+                Logger.Info($"Adjusting target speed rate from {currentRate} to {targetRate.Value} bytes per second");
                 _limiter.AdjustRefill(targetRate.Value);
             }
             else

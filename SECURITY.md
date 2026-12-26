@@ -1,3 +1,9 @@
+# Nanavar
+
+Report a vulnerability affecting this fork privately to the repository maintainers. Use GitHub's private vulnerability reporting option when available. Avoid posting signed links, proxy credentials, local library files or private download details in public issues.
+
+The upstream guidance below applies to Microsoft's FastDownload project.
+
 <!-- BEGIN MICROSOFT SECURITY.MD V1.0.0 BLOCK -->
 
 ## Security

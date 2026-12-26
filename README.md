@@ -1,122 +1,53 @@
-# FastDownload
-Tool for downloading very large files from a URL as fast as possible using range queries to parallel download of chunks. By default, it downloads without disk buffering to ensure VHDs can be mounted without needed to flush to disk first. Also, supports uploading and downloading files in a custom chunk compressed format.
+# Nanavar  ·  نان‌آور
 
-## Features
+Nanavar is an MIT-licensed C# download manager for Windows 11 x64. It runs [Microsoft FastDownload](https://github.com/microsoft/FastDownload) inside the app. The interface supports English, Persian, right-to-left layout and Windows light and dark themes.
 
-- High-speed parallel downloads using HTTP range requests with configurable concurrency and chunk size.
-- Direct streaming without disk buffering by default so VHDs can be mounted immediately.
-- Upload support with block-based chunking, selectable chunk size, compression algorithm and compression level.
-- Pluggable hash/checksum types for block integrity and deduplication.
-- Manifest export/import to persist or resume transfer metadata.
-- Bandwidth control (max/min MB/s).
-- Sparse-file aware transfers and optional skipping of zero-only regions.
-- Optional cross-machine coordination using an Azure blob based semaphore for shared concurrency control.
-- Built-in proxy mode to allow download chaining to reduce load on the http endpoint.
+![Nanavar on Windows with sample downloads, queues and tags](docs/images/nanavar.png)
 
-## Usage
+<details>
+<summary>نمای فارسی در حالت تیره · Dark theme in Persian</summary>
 
-Basic download of a file
-```
-fastdownload download --uri {url of remote file} --output {local file path}
-```
+![صفحهٔ دانلودهای نان‌آور با چیدمان راست به چپ](docs/images/nanavar-fa.png)
 
-### Download:
-```
-Description:
-  Download a file
+</details>
 
-Usage:
-  fastdownload download [options]
+## Get started
 
-Options:
-  --correlation-id <correlation-id>                          Correlation ID [default:
-                                                             fe450103-1684-46c8-af0e-2e2fa3f8adf9]
-  --uri <uri> (REQUIRED)                                     Uri to download from
-  --output <output> (REQUIRED)                               The file to write it down to
-  --verbose                                                  Enable verbose logging [default: False]
-  --manifest-path <manifest-path>                            The file to write extracted manifest
-  --maximum-download-mbps <maximum-download-mbps>            Maximum download speed in MB/s. 0 disables the limit.
-                                                             [default: 2000]
-  --minimum-download-mbps <minimum-download-mbps>            Minimum download speed in MB/s. Takes effect only when
-                                                             --maximum-download-mbps is set. [default: 500]
-  --blob-semaphore-uri <blob-semaphore-uri>                  Semaphore of azure blob folder for shared represent
-                                                             semaphore for managing download concurrency
-  --blob-semaphore-count <blob-semaphore-count>              Azure blob semaphore concurrency limit
-  --blob-semaphore-keepalive-secs                            Azure blob semaphore keep alive interval (in seconds)
-  <blob-semaphore-keepalive-secs>                            [default: 30]
-  --blob-semaphore-recheck-secs                              Azure blob semaphore recheck interval (in seconds)
-  <blob-semaphore-recheck-secs>                              [default: 5]
-  --blob-semaphore-cleanup-ratio                             The percentage between 0 and 1.0 of times when expired
-  <blob-semaphore-cleanup-ratio>                             blobs should be deleted [default: 0.01]
-  --concurrency <concurrency>                                Maximum concurrency [default: 16]
-  --decompression-concurrency <decompression-concurrency>    Maximum decompression concurrency []
-  --write-concurrency <write-concurrency>                    Maximum number of writer threads [default: 8]
-  --chunk-size <chunk-size>                                  Chunk size [default: 134217728]
-  --write-through                                            Write Through [default: True]
-  --progressSecs <progressSecs>                              Interval (in seconds) to report progress [default: 1]
-  --async                                                    Async IO [default: False]
-  --sparse                                                   Sparse IO [default: True]
-  --skip-zero-regions                                        Skip chunks only containing zeros and trim leading and
-                                                             trailing zeros before writing (result file will remain
-                                                             sparse) [default: False]
-  --dedude-download-chunks                                   Deduplicate downloading of chunks to only unique chunks
-                                                             [default: False]
-  --timeout <timeout>                                        Timeout in minutes. The entire program will be cancelled
-                                                             if it takes this long [default: 60]
-  --chunk-download-timeout <chunk-download-timeout>          Chunk download timeout in minutes. The entire download
-                                                             will be permanently cancelled if any single chunk takes
-                                                             this long [default: 10]
-  --chunk-batch-max <chunk-batch-max>                        Maximum number of buffers to write in a batch [default: 4]
-  --max-outstanding-writes <max-outstanding-writes>          Maximum number of write batches that may be pending for
-                                                             each writing worker [default: 0]
-  --proxy-buffer-mb <proxy-buffer-mb>                        The amount of megabytes of buffers to retain for proxy
-                                                             server [default: 16371]
-  --proxy-scope <proxy-scope>                                Specifies the scope identifier for a scope in which
-                                                             machines can share content. [default: default]
-  --proxy-server-port <proxy-server-port>                    The port used by launched proxy server to expose
-                                                             downloaded file. If unspecified, proxy communication is
-                                                             disabled.
-  --proxy-port-with-defaults <proxy-port-with-defaults>      The port used by launched proxy server to expose
-                                                             downloaded file. Also, sets other defaults for proxy
-                                                             communication.
-  --server-protocol <http|https>                             http or https [default: https]
-  --server-shutdown-delay-secs <server-shutdown-delay-secs>  Delay before shutting down proxy server after download
-                                                             completes (in seconds)
-  -?, -h, --help                                             Show help and usage information
+[Download the Windows installer](https://github.com/avestura/nanavar/releases/latest/download/Nanavar-Setup-win-x64.msi) · [Download the portable EXE](https://github.com/avestura/nanavar/releases/latest/download/Nanavar-portable-win-x64.exe) · [All releases and checksums](https://github.com/avestura/nanavar/releases)
+
+| Package | How to run | Library location |
+| --- | --- | --- |
+| `Nanavar-Setup-win-x64.msi` | Run the installer, then open Nanavar from Start | Your local application data folder under Nanavar |
+| `Nanavar-win-x64.zip` | Extract the whole ZIP and open `Nanavar.exe` | Your local application data folder under Nanavar |
+| `Nanavar-portable-win-x64.exe` | Put the single executable in a writable folder and open it | `Nanavar.Data` beside the executable |
+
+All packages include the .NET runtime. The installer targets all users and requires administrator permission. Windows protects the saved library with your account. The portable executable can move between PCs. The protected library and partial downloads depend on the original account and paths.
+
+1. Press **Ctrl+N** to enter a link or **Ctrl+V** to review clipboard links. Drop plain-text URLs on the window to prepare a batch.
+2. Select a folder, a queue and optional comma-separated tags. Use **Schedule for later** to choose a local start time.
+3. Select **Add to queue**. The default queue runs three files at a time. Each file starts with up to eight connections. Settings caps all queues at six simultaneous transfers by default.
+4. Use a row's pause or resume button. Click the row for details. The menu lets you edit tags, move an idle transfer, change its schedule, or export a FastDownload archive manifest.
+
+Keep Nanavar open for scheduled transfers. If you close it, due jobs in running queues start at the next launch. Active jobs pause on close. Partial download reuse requires an unchanged file and an origin validator. Servers that ignore ranges use a single stream and restart on resume. Uploads restart on retry.
+
+## Advanced transfers
+
+- **Performance** controls connections, segment size, bandwidth and timeouts. Direct writes and sparse allocation are on by default. Keep zero skipping off when the output must be a dense mountable VHD.
+- **Disk & integrity** controls writers, decompression, zero skipping and duplicate blocks. Import a FastDownload JSON manifest to verify a particular archive before writing.
+- **Network** accepts a per-download proxy and an optional Azure Blob semaphore folder. **Peer sharing** adds a chunk server on a trusted network. Review the [transfer guide](docs/workstreams/transfers.md) before enabling it.
+- **Upload** sends a file to Azure Block Blob Storage. Choose raw bytes or a block archive with compression, hashes and optional sparse handling.
+- **Settings** includes language, appearance, download folder, global limits, proxy defaults and GitHub update checks. Installing updates is a manual step.
+
+## Build and test
+
+Use Windows x64, the .NET 10 SDK, the .NET 8 ASP.NET Core runtime for upstream tests and PowerShell 7. The first restore reads NuGet.org and Microsoft's public BuildXL feeds. Run commands from the repository root.
+
+```powershell
+dotnet run --project desktop/Nanavar/Nanavar.csproj
+dotnet test tests/FastDownload.Tests.csproj
+./build/publish-nanavar.ps1
+$env:NANAVAR_TEST_EXE = (Resolve-Path artifacts/release/Nanavar-portable-win-x64.exe).Path
+dotnet test desktop/Nanavar.Tests/Nanavar.Tests.csproj -c Release
 ```
 
-### Upload:
-```
-Description:
-  Upload a file
-
-Usage:
-  fastdownload upload [options]
-
-Options:
-  --correlation-id <correlation-id>                           Correlation ID [default:
-                                                              437d4cff-6adc-49ec-b561-93391f9845ac]
-  --uri <uri> (REQUIRED)                                      Uri to upload to in Azure Storage
-  --input <input> (REQUIRED)                                  The file to upload
-  --block-size <block-size>                                   Block size [default: 134217728]
-  --compression <Brotli|Deflate|GZip|Lz4|None|Zstd>           Compression algorithm [default: Brotli]
-  --compression-level                                         Compression level [default: Fastest]
-  <Fastest|NoCompression|Optimal|SmallestSize>
-  --hash-type                                                 Hash type of uncompressed blocks [default: SHA256]
-  <Dedup1024K|Dedup64K|DedupNode|DedupSingleChunk|Deprecated
-  Vso0|MD5|Murmur|SHA1|SHA256|Unknown|Vso0>
-  --checksum-hash-type                                        Hash type of compressed blocks (used as a checksum)
-  <Dedup1024K|Dedup64K|DedupNode|DedupSingleChunk|Deprecated  [default: Murmur]
-  Vso0|MD5|Murmur|SHA1|SHA256|Unknown|Vso0>
-  --overwrite                                                 Overwrite the target file [default: False]
-  --verbose                                                   Enable verbose logging [default: False]
-  --raw                                                       Specifies that file should be uploaded as-is with no
-                                                              compression or added metadata [default: False]
-  --manifest-path <manifest-path>                             The file path to write computed manifest
-  --concurrency <concurrency>                                 Maximum concurrency [default: 16]
-  --timeout <timeout>                                         Timeout in minutes. The entire program will be cancelled
-                                                              if it takes this long [default: 60]
-  --sparse-handling <Compact|None|SkipHoles>                  When uploading, how to handle upload of non-hole parts of
-                                                              sparse files [default: None]
-  -?, -h, --help        
-```
+The publish script restores WiX into a temporary build directory and writes the three packages and SHA-256 files to `artifacts/release`. The two packaged-app tests require `NANAVAR_TEST_EXE` and `NANAVAR_INSTALLED_EXE` respectively. Set the latter to the installed desktop executable to run both checks. CI sets both. See [architecture decisions and workstreams](docs/README.md), [contributing](CONTRIBUTING.md) and the [upstream CLI reference](docs/fastdownload-cli.md).

@@ -39,7 +39,8 @@ namespace FastDownload.Utilities
         /// When the download happens, the manifest's <see cref="CorrelationId"/> lands in
         /// <see cref="SourceCorrelationId"/>.
         /// </remarks>
-        public static string CorrelationId { get; set; } = string.Empty;
+        public static string CorrelationId { get => Correlation.Value ?? string.Empty; set => Correlation.Value = value; }
+        private static readonly AsyncLocal<string> Correlation = new();
 
         /// <summary>
         /// The correlation ID of the program that generated the archive that's being downloaded.
@@ -47,7 +48,8 @@ namespace FastDownload.Utilities
         /// <remarks>
         /// Only set during download operations.
         /// </remarks>
-        public static string SourceCorrelationId { get; set; } = string.Empty;
+        public static string SourceCorrelationId { get => Source.Value ?? string.Empty; set => Source.Value = value; }
+        private static readonly AsyncLocal<string> Source = new();
 
         /// <summary>
         /// Product name.

@@ -36,6 +36,7 @@ internal static class Extensions
     public static Chunk GetTrimRegion(this ReadOnlySpan<byte> span)
     {
         var longSpan = MemoryMarshal.Cast<byte, long>(span);
+        if (longSpan.IsEmpty) return span.GetTrimRegion<byte>(0);
         var divRem = Math.DivRem(span.Length, longSpan.Length);
         if (divRem.Remainder == 0)
         {

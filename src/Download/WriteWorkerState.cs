@@ -149,6 +149,7 @@ internal sealed record WriteWorkerState : IDisposable
                     statistics.Increment(TimeCounters.ChunkWriteTime, stopwatch.Elapsed);
                     statistics.Increment(Counters.BytesWritten, chunk.Length);
                     statistics.Increment(Counters.ChunksWriteSucceeded, items.Count);
+                    foreach (var item in items) item.Written?.Invoke();
 
                     Logger.ForTraceEvent()
                         .Message(

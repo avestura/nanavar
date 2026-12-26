@@ -1,0 +1,26 @@
+# WS3 · Windows interface, localization and delivery
+
+**Status** Implemented. Publication is gated by Windows package tests.
+
+## Interface contract
+
+- The Windows 11 shell has search, queue and tag navigation, a live transfer list and aggregate upload and download rates. The graph uses recent samples from the current session.
+- Runtime language selection supports English and Persian. The Persian layout mirrors navigation and form controls. Paths, ports, URLs and numeric speed units keep their reading order. Add a row to `desktop/Nanavar/Strings.txt` for each string using the format `key|English|Persian`.
+- The theme follows Windows by default. The sidebar toggles light and dark. Settings restores system mode.
+- **Ctrl+N** opens a new download, **Ctrl+V** reviews pasted links and **Ctrl+F** focuses search. The clipboard is read on explicit request only.
+
+## Release contract
+
+The Windows workflow runs on main, pull requests, manual runs and version tags. It tests FastDownload, creates three distributions, runs the desktop tests against the installed and portable builds and uploads six assets. A push of a stable version tag such as `v0.1.0` also creates a release. The tag supplies the assembly version. An ordinary branch push has no release side effect.
+
+Desktop builds store data under local application data. Portable builds write beside the executable. A second process cannot open the same library. A manual update check or the optional startup check compares the stable GitHub release with the current version. Users can review the release in their browser.
+
+## Verification
+
+- [x] WPF window test renders empty and populated views and each transfer tab in both directions. Set `NANAVAR_PREVIEWS` to a private output folder to save PNGs of the test fixtures.
+- [x] The published executable is tested in isolation against a local HTTP server. Compare output bytes and verify the terminal state.
+- [x] The build produces SHA-256 files for the installer, desktop ZIP and portable EXE.
+- [x] A loopback download through the MSI payload matches the source file byte for byte.
+- [ ] Confirm update discovery after a maintainer publishes the first stable release.
+- [ ] Verify high DPI, narrator behavior, assistive keyboard navigation and display scaling on additional Windows devices.
+- [ ] Add Authenticode signing when the project has a signing identity.

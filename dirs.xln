@@ -6,6 +6,9 @@
   <ItemGroup>
     <ProjectFile Include="src\FastDownload.csproj" />
     <ProjectFile Include="tests\FastDownload.Tests.csproj" />
+    <ProjectFile Include="desktop\Nanavar\Nanavar.csproj" />
+    <ProjectFile Include="desktop\Nanavar.Core\Nanavar.Core.csproj" />
+    <ProjectFile Include="desktop\Nanavar.Tests\Nanavar.Tests.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -251,12 +251,10 @@ internal record struct DownloadWorkerState : IDisposable
                     context.Remove(Constants.Predecessor);
                 }
 
-                if (predecessor == null && globalState.DownloadRateLimiter is not null)
+                if (predecessor == null && globalState.BlobDownloadSemaphore is not null)
                 {
                     // Call again here, so that retries which go to storage acquire the blob semaphore
                     await acquireSemaphoreAsync();
-
-                    await globalState.DownloadRateLimiter.AcquireAsync((long)Math.Ceiling(chunk.Length.AsMb()), cancellationToken);
                 }
 
                 // When downloading from predecessor apply a timeout for the download operation.
@@ -282,6 +280,8 @@ internal record struct DownloadWorkerState : IDisposable
                     var requestArguments = new RangeDownloadArguments()
                     {
                         Etag = input.ETag,
+                        LastModified = input.Arguments.LastModified,
+                        TotalSize = input.ArchiveSize,
                         ProxyArguments = predecessor == null ? null :
                             new ProxyRangeDownloadArguments()
                             {
@@ -363,7 +363,24 @@ internal record struct DownloadWorkerState : IDisposable
                         // WARNING: the code below can throw an exception if there's issues with the HTTP connection, because
                         // we're reading the response body into a buffer while we're receiving it. If it throws, we'll trigger
                         // the retry policy.
-                        await response.Content.CopyToAsync(targetStream, cancellationToken);
+                        if (globalState.DownloadRateLimiter is { } limiter)
+                        {
+                            using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
+                            using var bufferOwner = System.Buffers.MemoryPool<byte>.Shared.Rent(128 * 1024);
+                            for (long remaining = length; remaining > 0;)
+                            {
+                                int count = (int)Math.Min(remaining, bufferOwner.Memory.Length);
+                                await limiter.AcquireAsync(count, cancellationToken);
+                                var piece = bufferOwner.Memory[..count];
+                                await source.ReadExactlyAsync(piece, cancellationToken);
+                                await targetStream.WriteAsync(piece, cancellationToken);
+                                remaining -= count;
+                            }
+                        }
+                        else
+                        {
+                            await response.Content.CopyToAsync(targetStream, cancellationToken);
+                        }
 
                         var computedCompressedHash = hashingStream?.GetContentHash();
                         statistics.Increment(TimeCounters.CompressedChunkHashingTime, hashingStream?.TimeSpentHashing ?? default);

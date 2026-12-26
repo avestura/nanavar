@@ -10,6 +10,7 @@ namespace FastDownload.Upload
     internal class AzureStorageUploader : IUploadMechanism
     {
         private readonly BlockBlobClient _blockClient;
+        private bool _overwrite;
 
         private AzureStorageUploader(BlockBlobClient blockClient)
         {
@@ -20,11 +21,8 @@ namespace FastDownload.Upload
         {
             var uploader = new AzureStorageUploader(blockClient);
 
-            if (overwrite)
-            {
-                await uploader.DeleteAsync(cancellationToken);
-            }
-            else if (await uploader.ExistsAsync(cancellationToken))
+            uploader._overwrite = overwrite;
+            if (!overwrite && await uploader.ExistsAsync(cancellationToken))
             {
                 throw new InvalidOperationException("Blob already exists");
             }
@@ -37,9 +35,11 @@ namespace FastDownload.Upload
             return await _blockClient.ExistsAsync(cancellationToken: cancellationToken);
         }
 
-        public async Task DeleteAsync(CancellationToken cancellationToken)
+        public Task DeleteAsync(CancellationToken cancellationToken)
         {
-            await _blockClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+            // Uncommitted blocks expire. Never delete another writer's committed
+            // blob, or destroy the previous version when replacement is cancelled.
+            return Task.CompletedTask;
         }
 
         public async Task<BlockInfo> UploadBlockAsync(BlockUploadData? blockData, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
@@ -69,7 +69,7 @@ namespace FastDownload.Upload
             var ids = commitOrdereredIds.ToDictionary(o => o.Id, o => o);
             var blocks = await _blockClient.GetBlockListAsync(BlockListTypes.All, cancellationToken: cancellationToken);
 
-            if (blocks.Value.CommittedBlocks.Any())
+            if (!_overwrite && blocks.Value.CommittedBlocks.Any())
             {
                 throw new InvalidOperationException("Block list should have been empty, but found at least one block");
             }
@@ -79,7 +79,7 @@ namespace FastDownload.Upload
             {
                 if (!ids.TryGetValue(block.Name, out var blockInfo))
                 {
-                    throw new InvalidOperationException($"Block {blockInfo} is committed, but not found in the list of blocks to commit");
+                    continue; // Different upload or cancelled attempt
                 }
 
                 if (blockInfo.Length != block.SizeLong)
@@ -107,6 +107,7 @@ namespace FastDownload.Upload
                 commit,
                 options: new CommitBlockListOptions()
                 {
+                    Conditions = _overwrite ? null : new BlobRequestConditions { IfNoneMatch = Azure.ETag.All }
                 },
                 cancellationToken: cancellationToken);
         }

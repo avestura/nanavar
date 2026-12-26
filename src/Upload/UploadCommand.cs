@@ -34,6 +34,8 @@ internal static class UploadCommand
 
         if (arguments.Raw)
         {
+            arguments.Compression = CompressionAlgorithm.None;
+            if (arguments.Uri.IsFile) arguments.MaximumUploadConcurrency = 1;
             arguments.CompressionLevel = System.IO.Compression.CompressionLevel.NoCompression;
             arguments.SparseHandling = SparseHandlingMode.None;
         }
@@ -70,7 +72,7 @@ internal static class UploadCommand
                 chunking = ChunkingScheme.FromFileStream(arguments.SparseHandling, fileStream, arguments.BlockSize);
 
                 // This is given by the Azure Storage Blob service. They don't allow more than 50,000 blocks in a block blob.
-                if (chunking.Chunks.Count > 50_000)
+                if (chunking.Chunks.Count > (arguments.Raw ? 50_000 : 49_999))
                 {
                     throw new InvalidOperationException($"The file is too large to upload. The maximum number of blocks is 50,000. The file has {chunking.Chunks.Count} blocks.");
                 }
@@ -199,6 +201,11 @@ internal static class UploadCommand
             return await UploadBoundaryAsync(arguments, statistics, uploadMechanism, accessor, boundary, cancellationToken);
         });
         var partials = await Task.WhenAll(tasks);
+        if (arguments.Raw)
+        {
+            await uploadMechanism.CommitAsync(partials.Select(p => p.BlockInfo), cancellationToken);
+            return;
+        }
 
         var metadataBlockInfo = await UploadManifestAsync(arguments, chunking, uploadMechanism, chunking.RawFileSize, chunking.RawBlockSize, partials, cancellationToken);
         await uploadMechanism.CommitAsync(partials.Select(p => p.BlockInfo).Concat([metadataBlockInfo]), cancellationToken);
@@ -375,6 +382,7 @@ internal static class UploadCommand
             }
 
             statistics.Increment(Counters.BytesUploaded, uploadInfo.Length);
+            statistics.Increment("RawBytesUploaded", boundary.Length);
             long savings = rawContent.Length - uploadInfo.Length;
             statistics.Increment(Counters.BytesSaved, savings);
             statistics.Increment(Counters.ChunksUploadSucceeded);

@@ -22,6 +22,8 @@ namespace FastDownload.Utilities;
 
 public record HttpClientSettings(AccessToken? AccessToken)
 {
+    public IWebProxy? Proxy { get; init; }
+
     /// <summary>
     /// The Storage SDK version to use.
     ///
@@ -45,6 +47,7 @@ public record HttpClientSettings(AccessToken? AccessToken)
         // to the http request object's options.
         var handler = new HttpClientHandler()
         {
+            Proxy = Proxy,
             ServerCertificateCustomValidationCallback = VerifyCertificate
         };
 
@@ -217,7 +220,7 @@ internal static class HttpUtilities
         try
         {
             string metadataUrl = "http://169.254.169.254/metadata/instance/compute?api-version=2021-02-01";
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) })
             {
                 client.DefaultRequestHeaders.Add("Metadata", "true");
 
@@ -254,7 +257,7 @@ internal static class HttpUtilities
             Etag = etag
         };
 
-        using var response = await httpClient.RangeDownloadAsync(uri, chunk, args, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        using var response = await httpClient.RangeDownloadAsync(uri, chunk, args, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
         // It's important that we do this, upper layers depend on HttpRequestException being thrown if the request fails.
         response.EnsureSuccessStatusCode();
@@ -293,11 +296,11 @@ internal static class HttpUtilities
         HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead,
         CancellationToken cancellationToken = default)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
 
         if (from is not null || to is not null)
         {
-            Contract.Requires(from < to, "Invalid byte range specified");
+            Contract.Requires(from <= to, "Invalid byte range specified");
             request.Headers.Range = new RangeHeaderValue(from, to);
         }
 
@@ -321,16 +324,47 @@ internal static class HttpUtilities
             // this tool is meant to address.
             request.Headers.IfMatch.Add(new EntityTagHeaderValue(etag));
         }
+        else if (arguments?.LastModified is { } modified && arguments.ProxyArguments is null)
+        {
+            request.Headers.IfUnmodifiedSince = modified;
+        }
 
         string clientRequestId = $"{Globals.CorrelationId}/{Globals.SourceCorrelationId ?? "Unknown"}/{etag ?? "Unknown"}/{from ?? -1}/{to ?? -1}/{Guid.NewGuid()}";
         request.Headers.Add(StorageCorrelationIdHeader, clientRequestId);
 
         // WARNING: do not catch any exceptions here, let the caller handle them. This is assumed in the code, and
         // changing it could break retry policies.
-        var response = await httpClient.SendAsync(request, completionOption, cancellationToken);
-        Contract.Assert(!response.IsSuccessStatusCode || response.Content.Headers.ContentLength is not null, "Content-Length header missing in GET response from input URI");
-        Contract.Assert(!response.IsSuccessStatusCode || from is null || to is null || response.Content.Headers.ContentLength == to - from + 1, $"Content-Length header ({response.Content.Headers.ContentLength}) doesn't match requested chunk length (chunk [{from}, {to}], length {to - from + 1})");
+        var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // Validate before buffering. Some origins silently return the entire object for every range.
+        if (from is not null && to is not null && arguments?.ProxyArguments is null &&
+            (response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable))
+        {
+            response.Dispose();
+            throw new RangeNotSupportedException();
+        }
 
+        if (response.IsSuccessStatusCode && from is not null && to is not null)
+        {
+            var headers = response.Content.Headers;
+            if (headers.ContentLength != to - from + 1 ||
+                (arguments?.ProxyArguments is null &&
+                 (headers.ContentRange?.From != from || headers.ContentRange?.To != to ||
+                  (arguments?.TotalSize is { } total && headers.ContentRange.Length != total) ||
+                  (etag != null && response.Headers.ETag is { } actual && actual.Tag != etag) ||
+                  (etag == null && arguments?.LastModified is { } date && headers.LastModified is { } current && current != date))))
+            {
+                response.Dispose();
+                throw new InvalidDataException("The server returned an unexpected byte range or changed the file.");
+            }
+        }
+
+        if (completionOption == HttpCompletionOption.ResponseContentRead && response.IsSuccessStatusCode)
+        {
+            try { await response.Content.LoadIntoBufferAsync(); }
+            catch { response.Dispose(); throw; }
+        }
         return response;
     }
 }
+
+internal sealed class RangeNotSupportedException() : IOException("This server requires a single stream.");

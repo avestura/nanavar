@@ -7,8 +7,21 @@ using NLog;
 
 namespace FastDownload.Download;
 
+// Hosts can retain a private partial file and checkpoint only fully written work items.
+internal interface IDownloadSession
+{
+    HttpClientSettings ClientSettings { get; }
+    bool Begin(RemoteFileMetadata metadata, uint chunkSize);
+    bool IsComplete(int index);
+    void Complete(int index, long length);
+}
+
 internal sealed record DownloadArguments : ArgumentsBase
 {
+    public IDownloadSession? Session { get; init; }
+    public bool AdaptiveChunks { get; init; }
+    public DateTimeOffset? LastModified { get; set; }
+
     protected override Logger Logger { get; } = LogManager.GetLogger(nameof(DownloadArguments));
 
     public required Uri Uri;

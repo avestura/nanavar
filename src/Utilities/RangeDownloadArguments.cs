@@ -8,6 +8,8 @@ namespace FastDownload.Utilities;
 internal record RangeDownloadArguments
 {
     public string? Etag { get; init; }
+    public DateTimeOffset? LastModified { get; init; }
+    public long? TotalSize { get; init; }
 
     public ProxyRangeDownloadArguments? ProxyArguments { get; init; }
 }

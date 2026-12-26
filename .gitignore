@@ -262,3 +262,19 @@ paket-files/
 **/wwwroot/bundles/
 **/wwwroot/app_data/**/bin
 /docker/es_data
+
+# Nanavar state, temporary content and release output
+**/Nanavar.Data/
+*.resume
+*.part
+*.manifest.json
+library.dat*
+artifacts/
+publish/
+.env
+.env.*
+*.pfx
+*.key
+*.pem
+*.user
+*.log

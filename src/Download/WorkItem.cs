@@ -68,6 +68,8 @@ namespace FastDownload.Download
     /// </remarks>
     internal record WriteItem(WorkItem Work, ReadOnlyMemory<byte> Buffer, RefCountHandle<AlignedManagedBuffer> BufferHandle)
     {
+        public Action? Written { get; init; }
+
         public WriteItem(WorkItem work, AlignedManagedBuffer buffer)
             : this(work, buffer.ReadOnlyMemory, buffer.RefCountHandle!)
         {

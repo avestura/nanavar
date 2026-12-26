@@ -312,18 +312,18 @@ internal class ChunkServer : IAsyncDisposable
     /// </summary>
     public static X509Certificate2 CreateSelfSignedCertificate(string subjectName)
     {
-        using (ECDsa key = ECDsa.Create())
+        using (ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256))
         {
             var certificateRequest = new CertificateRequest(
                 new X500DistinguishedName($"CN={subjectName}"),
                 key,
                 HashAlgorithmName.SHA256);
 
-            var certificate = certificateRequest.CreateSelfSigned(
-                DateTimeOffset.UtcNow,
+            using var certificate = certificateRequest.CreateSelfSigned(
+                DateTimeOffset.UtcNow.AddMinutes(-1),
                 DateTimeOffset.UtcNow.AddDays(2));
 
-            var result = new X509Certificate2(certificate.Export(X509ContentType.Pfx), (string?)null, X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+            var result = new X509Certificate2(certificate.Export(X509ContentType.Pfx));
             return result;
         }
     }

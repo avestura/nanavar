@@ -111,6 +111,22 @@ internal record struct Chunk(long Start, long End) : IComparable<Chunk>
         }
     }
 
+    // Split the final waves into smaller aligned ranges so fast connections
+    // can take more work. Deterministic boundaries preserve checkpoint indexes.
+    public static IEnumerable<Chunk> AdaptiveRanges(long fileSize, uint maximum, uint alignment, uint connections)
+    {
+        long start = 0;
+        while (start < fileSize)
+        {
+            var remaining = fileSize - start;
+            var target = Math.Max(256L << 10, remaining / (2L * connections));
+            var length = Math.Min(maximum, Align(target, alignment, roundUp: true));
+            var next = start + Math.Min(length, remaining);
+            yield return new Chunk(start, next);
+            start = next;
+        }
+    }
+
     public static IEnumerable<Chunk> Split(long fileSize, long chunks, uint chunkSize, uint alignment)
     {
         if (fileSize < 0)

@@ -1,0 +1,26 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Nanavar" Manufacturer="Nanavar contributors"
+           Version="$(Version)" UpgradeCode="526ECF2F-B840-4643-A9FC-D1F89488C4B5"
+           Scope="perMachine" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Nanavar is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+    <Icon Id="NanavarIcon" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="NanavarIcon" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Nanavar" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Guid="35150800-BCCC-4A15-B6A4-55F48B99916C">
+        <Shortcut Id="LaunchNanavar" Name="Nanavar" Target="[INSTALLFOLDER]Nanavar.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="NanavarIcon" />
+        <RegistryValue Root="HKMU" Key="Software\Nanavar" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Nanavar" Title="Nanavar" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="$(Payload)\**" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+  </Package>
+</Wix>

@@ -33,7 +33,7 @@ namespace FastDownload.Download
                 }
             }
 
-            var httpClientSettings = await HttpClientSettings.CreateAsync(arguments.Uri, Logger, cancellationToken);
+            var httpClientSettings = arguments.Session?.ClientSettings ?? await HttpClientSettings.CreateAsync(arguments.Uri, Logger, cancellationToken);
 
             Logger.ForInfoEvent()
                 .Message(
@@ -42,7 +42,9 @@ namespace FastDownload.Download
                     arguments.Path)
                 .Log();
 
-            var (rawArchiveFileSizeBytes, etag, manifest) = await RemoteFileMetadata.FetchAsync(arguments.Uri, httpClientSettings, cancellationToken);
+            var metadata = await RemoteFileMetadata.FetchAsync(arguments.Uri, httpClientSettings, cancellationToken);
+            var (rawArchiveFileSizeBytes, etag, manifest) = metadata;
+            arguments.LastModified = metadata.LastModified;
             long rawFileSizeBytes = rawArchiveFileSizeBytes;
             long archiveSizeBytes = rawArchiveFileSizeBytes;
             long expectedWrittenBytes = rawFileSizeBytes;
@@ -90,7 +92,16 @@ namespace FastDownload.Download
                     .Log();
             }
 
-            await using var fileStream = FileUtilities.OpenUnbufferedFileStream(arguments.Path, FileMode.Create, writeThrough: arguments.WriteThrough, async: arguments.Async);
+            // Keep multiple rounds of work available even on shorter files. Workers pull
+            // new ranges independently as they finish. Archive block boundaries are fixed.
+            if (arguments.AdaptiveChunks && manifest is null)
+            {
+                var target = Math.Max(256 * 1024, rawFileSizeBytes / (4L * maximumDownloadConcurrency));
+                arguments.ChunkSize = (uint)Math.Min(arguments.ChunkSize, target);
+            }
+
+            bool resume = arguments.Session?.Begin(metadata, arguments.ChunkSize) == true;
+            await using var fileStream = FileUtilities.OpenUnbufferedFileStream(arguments.Path, resume ? FileMode.Open : FileMode.Create, writeThrough: arguments.WriteThrough, async: arguments.Async);
             try
             {
                 // Marking the file as sparse ensures that the file is allocated in a sparse manner, which is useful
@@ -105,6 +116,11 @@ namespace FastDownload.Download
                 // Setting the file length reserves the space on disk without actually writing anything. It's important we
                 // do this first, because it radically improves write performance.
                 fileStream.SetLength(rawFileSizeBytes);
+                if (rawFileSizeBytes == 0)
+                {
+                    if (arguments.Sparse) FileEnsureNonSparse(fileStream);
+                    return;
+                }
 
                 // Compute the alignment for unbuffered IO, and ensure the chunk size is a multiple of the alignment (ignores file alignment on non-Windows OS)
                 var alignment = WindowsNativeMethods.ComputeUnbufferedIOAlignment(fileStream);
@@ -132,7 +148,10 @@ namespace FastDownload.Download
                         .Log();
 
                     var id = 0;
-                    foreach (var chunk in Chunk.Split(rawFileSizeBytes, chunks, chunkSize, alignment))
+                    var ranges = arguments.AdaptiveChunks
+                        ? Chunk.AdaptiveRanges(rawFileSizeBytes, chunkSize, alignment, maximumDownloadConcurrency)
+                        : Chunk.Split(rawFileSizeBytes, chunks, chunkSize, alignment);
+                    foreach (var chunk in ranges)
                     {
                         workItems.Add(new WorkItem(
                             ChunkIndex: id++,
@@ -143,6 +162,7 @@ namespace FastDownload.Download
                             CompressedHash: null,
                             SparseRegions: null));
                     }
+                    chunks = workItems.Count;
                 }
                 else
                 {
@@ -177,7 +197,7 @@ namespace FastDownload.Download
                                 SparseRegions: block.SparseRegions?.SelectArray(s => s.ToChunk())));
                         }
 
-                        if (arguments.DedupeDownloadChunks)
+                        if (arguments.DedupeDownloadChunks && !manifest.IsSparse)
                         {
                             var workItemsLookup = workItems.ToLookup(w => w.RawHash!.Value);
                             workItems = workItemsLookup.Select(g => g.Count() == 1 ? g.First() : g.First() with
@@ -240,7 +260,7 @@ namespace FastDownload.Download
                     HttpClientSettings = httpClientSettings,
                 };
 
-                var zone = await HttpUtilities.GetAzureZoneAsync();
+                var zone = arguments.ProxyServerEnabled ? await HttpUtilities.GetAzureZoneAsync() : null;
 
                 using var chunkHost = !arguments.ProxyServerEnabled ? null : new ChunkHost(
                     arguments.Path,
@@ -297,6 +317,7 @@ namespace FastDownload.Download
                         catch (Exception ex)
                         {
                             Logger.Error(ex, "Failed to start chunk server");
+                            if (arguments.Session != null) throw;
                         }
                     }
 
@@ -308,7 +329,7 @@ namespace FastDownload.Download
 
                     await progressReporter.StopAsync();
 
-                    var writtenBytes = statistics.Read(Counters.BytesWritten);
+                    var writtenBytes = statistics.Read(Counters.BytesWritten) + statistics.Read(Counters.BytesTrimmed);
                     if (writtenBytes != expectedWrittenBytes)
                     {
                         throw new InvalidOperationException($"The download has exited with successful state, but the number of bytes written ({writtenBytes}) doesn't match the expected number ({expectedWrittenBytes}). Please contact the development team.");
@@ -380,7 +401,7 @@ namespace FastDownload.Download
                 await fileStream.DisposeAsync();
 
                 // Don't delete the file if it already exists. We don't want to accidentally delete user data.
-                if (!ex.Message.Contains("already exists."))
+                if (arguments.Session is null && !ex.Message.Contains("already exists."))
                 {
                     try
                     {

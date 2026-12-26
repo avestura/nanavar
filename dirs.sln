@@ -1,9 +1,17 @@
-﻿Microsoft Visual Studio Solution File, Format Version 12.00
+Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "dirs", "dirs.xln", "{29D697A2-B1D3-41CA-B0F8-82327D212D54}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FastDownload", "src\FastDownload.csproj", "{690384CF-A7E6-4216-B93E-59827B977509}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FastDownload.Tests", "tests\FastDownload.Tests.csproj", "{F4B75C8C-186A-41C1-85DE-403E52BB8AE2}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "desktop", "desktop", "{7A1224A0-F22D-34FF-DE0A-A058FAFFD90C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nanavar.Core", "desktop\Nanavar.Core\Nanavar.Core.csproj", "{7224948F-3F6E-4393-A902-E3A94C092F5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nanavar", "desktop\Nanavar\Nanavar.csproj", "{8791965E-9CEF-41F1-8434-46021F36A0AB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nanavar.Tests", "desktop\Nanavar.Tests\Nanavar.Tests.csproj", "{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,9 +31,26 @@ Global
 		{F4B75C8C-186A-41C1-85DE-403E52BB8AE2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F4B75C8C-186A-41C1-85DE-403E52BB8AE2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F4B75C8C-186A-41C1-85DE-403E52BB8AE2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7224948F-3F6E-4393-A902-E3A94C092F5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7224948F-3F6E-4393-A902-E3A94C092F5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7224948F-3F6E-4393-A902-E3A94C092F5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7224948F-3F6E-4393-A902-E3A94C092F5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8791965E-9CEF-41F1-8434-46021F36A0AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8791965E-9CEF-41F1-8434-46021F36A0AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8791965E-9CEF-41F1-8434-46021F36A0AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8791965E-9CEF-41F1-8434-46021F36A0AB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{7224948F-3F6E-4393-A902-E3A94C092F5C} = {7A1224A0-F22D-34FF-DE0A-A058FAFFD90C}
+		{8791965E-9CEF-41F1-8434-46021F36A0AB} = {7A1224A0-F22D-34FF-DE0A-A058FAFFD90C}
+		{2DE34F55-D1DC-4EE0-A09F-F1741853DD1D} = {7A1224A0-F22D-34FF-DE0A-A058FAFFD90C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6207C79D-7B21-484A-9256-EB81CE8C1122}

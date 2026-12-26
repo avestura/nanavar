@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <OutputType Condition="'$(NanavarHost)' == 'true'">Library</OutputType>
+    <GenerateRuntimeConfigurationFiles Condition="'$(NanavarHost)' == 'true'">false</GenerateRuntimeConfigurationFiles>
+    <GenerateDependencyFile Condition="'$(NanavarHost)' == 'true'">false</GenerateDependencyFile>
+    <UseAppHost Condition="'$(NanavarHost)' == 'true'">false</UseAppHost>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>
@@ -34,7 +38,7 @@
   -->
   
   <PropertyGroup>
-    <EnablePerformanceOptimizations Condition=" '$(Configuration)' == 'Release' ">true</EnablePerformanceOptimizations>
+    <EnablePerformanceOptimizations Condition=" '$(Configuration)' == 'Release' and '$(EnablePerformanceOptimizations)' == '' and '$(PublishAot)' == 'true' ">true</EnablePerformanceOptimizations>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(EnablePerformanceOptimizations)' == 'true' ">
@@ -75,6 +79,7 @@
   <!-- Ensure we can reference internal members in the tests -->
   <ItemGroup>
     <InternalsVisibleTo Include="FastDownload.Tests" />
+    <InternalsVisibleTo Include="Nanavar.Core" />
   </ItemGroup>
 
   <!-- This defines the target name after which the binary is ready for running. It's required
