@@ -1,7 +1,6 @@
 // Copyright (C) Microsoft Corporation. All Rights Reserved.
 
 using System.Collections.Immutable;
-using System.Diagnostics.ContractsLight;
 using Azure;
 using Azure.Identity;
 using Azure.Storage.Blobs;
@@ -158,7 +157,9 @@ public class AzureBlobSemaphore(
                 async () =>
                 {
                     var response = await _blob.UploadAsync(new MemoryStream(), cancellationToken: _disposeCts.Token);
-                    await UpdateSnapshotAsync();
+                    // The first touch publishes the actual queue or peer metadata.
+                    // An empty snapshot can collide with that touch on stores with
+                    // millisecond-resolution snapshot IDs.
 
                     return Result.Success(response.Value.LastModified);
                 },
@@ -186,9 +187,12 @@ public class AzureBlobSemaphore(
                 }
             });
 
+            // Subscribe before returning from initialization so a fast enqueue
+            // cannot signal the barrier before the worker starts listening.
+            var firstCheck = _recheckBarrier.WaitAsync(_disposeCts.Token);
             _checkBlobSlotStatusTask = Task.Run(async () =>
             {
-                await _recheckBarrier.WaitAsync(_disposeCts.Token);
+                await firstCheck;
 
                 using (RecheckTimer)
                 {
@@ -222,8 +226,7 @@ public class AzureBlobSemaphore(
         // cancellation of this should just unblock the caller but not terminate
         // acquisition of the semaphore. Acquisition of the semaphore can only be
         // terminated by disposing the object.
-        await TaskUtilities.AwaitWithCancellationAsync(
-            Atomic.RunOnceAsync(// Action to get slot should only be run once.
+        var acquisition = Atomic.RunOnceAsync(
                 ref _getSlotTask,
                 data: 0,
                 _ => _context.PerformOperationAsync(
@@ -239,8 +242,9 @@ public class AzureBlobSemaphore(
                     },
                     traceOperationStarted: true,
                     extraStartMessage: $"Folder={folderSasUrl.Scrub()}",
-                    extraEndMessage: r => $"Folder={folderSasUrl.Scrub()} BlobSlotName={_blob?.Name}, Acquired={r.GetValueOrDefault()}")),
-            cancellationToken: token);
+                    extraEndMessage: r => $"Folder={folderSasUrl.Scrub()} BlobSlotName={_blob?.Name}, Acquired={r.GetValueOrDefault()}"));
+        var result = await acquisition.WaitAsync(token);
+        result.ThrowIfFailure();
     }
 
     private async Task<bool> AcquireSlotCoreAsync()
@@ -277,16 +281,15 @@ public class AzureBlobSemaphore(
                     ]));
             }
 
-            Contract.Assert(index >= 0);
-
-            if (index < MaxSlots)
+            // An absent entry has index -1. Wait for a complete listing instead
+            // of allowing an unregistered downloader through the semaphore.
+            if (index >= 0 && index < MaxSlots)
             {
                 isAcquiredTask.TrySetResult(true);
             }
         });
 
-        var result = await isAcquiredTask.Task;
-        return result;
+        return await isAcquiredTask.Task.WaitAsync(_disposeCts.Token);
     }
 
     public async Task<IDisposable> StartProxyAsync(ProxyNodeEntry proxyData, Action<SemaphoreListResult> handler)
@@ -305,8 +308,16 @@ public class AzureBlobSemaphore(
             tcs.TrySetResult(UnitValue.Unit);
         });
 
-        await tcs.Task;
-        return result;
+        try
+        {
+            await tcs.Task.WaitAsync(_disposeCts.Token);
+            return result;
+        }
+        catch
+        {
+            result.Dispose();
+            throw;
+        }
     }
 
     private async Task<DateTimeOffset?> GetServerTimestampAsync()
@@ -365,15 +376,13 @@ public class AzureBlobSemaphore(
                     Statistics?.Increment(Counters.SemaphoreInitialSlotIndex, index);
                 }
 
-                Contract.Check(index >= 0)?.Assert($"Active={activeBlobs.Count}, Expired={expiredCount.Value}");
-
                 return Result.Success((index, activeBlobs, expiredCount));
             },
             caller: "CheckBlobSlotStatus",
             extraEndMessage: r => $"BlobName={_blob.Name}, {r.ThenOrDefault(v => $"BlobSlotIndex={v.index}, Active={v.activeBlobs.Count}, Expired={v.expiredCount.Value}, MaxSlots={MaxSlots}")}")
             .AsAsync(r => new SemaphoreListResult(r.index, r.activeBlobs));
 
-        if (result.TryGetValue(out var r))
+        if (result.TryGetValue(out var r) && r.SlotIndex >= 0)
         {
             foreach (var handler in handlers)
             {
@@ -527,7 +536,7 @@ public class AzureBlobSemaphore(
     private async Task UpdateSnapshotAsync()
     {
         var response = await _blob.CreateSnapshotAsync(_blobEntry.Metadata, cancellationToken: _disposeCts.Token);
-        if (lastSnapshot != null)
+        if (lastSnapshot != null && lastSnapshot != response.Value.Snapshot)
         {
             var r = await _blob.WithSnapshot(lastSnapshot).DeleteIfExistsAsync(cancellationToken: _disposeCts.Token);
             Analysis.IgnoreArgument(r);

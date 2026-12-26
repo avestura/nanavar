@@ -45,6 +45,37 @@ namespace FastDownload.Tests
         }
 
         [TestMethod]
+        [Timeout(30_000)]
+        public async Task MissingWaiterDoesNotAcquireAndCanBeDisposed()
+        {
+            using var storage = await AzuriteStorageProcess.CreateAndStartAsync(TestContext);
+            var container = storage.GetContainer("testcontainer");
+            await container.CreateIfNotExistsAsync();
+            var folder = container.GetBlobClient("limited").Uri;
+            var timers = new TestTimerQueue(TestContext);
+            var owner = new SemaphoreHarness(folder, timers, 1, 0, default);
+            var waiter = new SemaphoreHarness(folder, timers, 1, 1, default);
+            await using var held = owner.Semaphore;
+            await timers.Advance(0.1);
+            await held.WaitAsync(default);
+            await timers.Advance(0.1);
+            var waiting = waiter.Semaphore.WaitAsync(default);
+            await waiter.RecheckTimer.FirstDelayRequest.Task;
+            waiter.Semaphore.IsAcquired.ShouldBeFalse();
+
+            // Simulate a listing missing the waiting machine's snapshot.
+            var entry = container.GetBlobs(prefix: "limited/").Single(b => b.Name.EndsWith(waiter.Semaphore.Id.ToString()));
+            await container.GetBlobClient(entry.Name).DeleteAsync(Azure.Storage.Blobs.Models.DeleteSnapshotsOption.IncludeSnapshots);
+            await waiter.Semaphore.CheckBlobSlotStatusAsync();
+            await waiter.Semaphore.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.WhenAny(waiting, Task.Delay(1000));
+            waiting.IsCompleted.ShouldBeTrue();
+            waiting.IsCompletedSuccessfully.ShouldBeFalse();
+            _ = waiting.Exception;
+            held.IsAcquired.ShouldBeTrue();
+        }
+
+        [TestMethod]
         [Timeout(60_000)]
         public async Task MultiMachineAcquisitionEndToEnd()
         {
