@@ -32,6 +32,7 @@ Ordinary non-range HTTP servers fall back to a sequential stream with no segment
 - [x] Local archive round trips cover every compressor, raw byte output, compact and skipped sparse regions, and rejection of a mismatched manifest.
 - [x] Completed ordinary transfers have no sparse attribute. The sparse archive tests check that holes survive a round trip.
 - [x] Upstream tests cover the Azure emulator, block storage, rate adjustment and peer HTTP and HTTPS.
+- [x] Verify the emulator grants three slots to 12 competing clients. A missing entry cannot acquire a slot, and cancelling a blocked acquisition releases the waiter.
 - [ ] On two machines, verify common scope, retry after disconnect and peer traffic counters with a disposable Azure folder.
 - [ ] Check mounting a completed non-sparse VHD with Hyper-V.
 - [x] Compare queue limits, connections and segment sizes in a local benchmark.

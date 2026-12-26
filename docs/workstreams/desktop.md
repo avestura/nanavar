@@ -21,6 +21,8 @@ Desktop builds store data under local application data. Portable builds write be
 - [x] The published executable is tested in isolation against a local HTTP server. Compare output bytes and verify the terminal state.
 - [x] The build produces SHA-256 files for the installer, desktop ZIP and portable EXE.
 - [x] A loopback download through the MSI payload matches the source file byte for byte.
-- [ ] Confirm update discovery after a maintainer publishes the first stable release.
+- [x] Verify the live update check after publishing v0.1.0. The checker offered the release to version 0.0.9 and reported 0.1.0 as current.
+- [x] Download the three public v0.1.0 packages and their checksums. All six files matched the GitHub asset digests. The ZIP and extracted MSI contained the same 617 files with identical bytes.
+- [x] Rerun all 29 desktop tests with the downloaded portable EXE and MSI payload. In a separate run, the portable build used its adjacent library and completed a scheduled HTTPS batch in Persian dark mode.
 - [ ] Verify high DPI, narrator behavior, assistive keyboard navigation and display scaling on additional Windows devices.
 - [ ] Add Authenticode signing when the project has a signing identity.

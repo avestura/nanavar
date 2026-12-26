@@ -12,6 +12,8 @@ The desktop changes extend FastDownload revision [56ba3d9](https://github.com/mi
 
 ## Implementation tracker
 
+[Nanavar v0.1.0](https://github.com/avestura/nanavar/releases/tag/v0.1.0) is published for Windows x64. The [release workflow](https://github.com/avestura/nanavar/actions/runs/51983906932) passed 170 engine tests and 29 desktop tests. Two upstream manual tests were skipped. The [desktop workstream](workstreams/desktop.md#verification) records checks on the public downloads.
+
 | Workstream | Implemented | Verification still needed |
 | --- | --- | --- |
 | [Transfers](workstreams/transfers.md) | HTTP ranges, direct I/O, proxy, resume, Azure upload, manifests, sparse files, bandwidth and peers | Real Azure tenant, peer throughput on multiple PCs, Hyper-V mounting |
