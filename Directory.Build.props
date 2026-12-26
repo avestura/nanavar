@@ -2,5 +2,8 @@
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Nanavar uses SHA-256 Git object IDs. The .NET 10 GitHub Source Link
+         provider rejects 64-character revisions when generating debug links. -->
+    <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 </Project>
