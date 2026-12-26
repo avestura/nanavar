@@ -15,7 +15,7 @@ The desktop changes extend FastDownload revision [56ba3d9](https://github.com/mi
 | Workstream | Implemented | Verification still needed |
 | --- | --- | --- |
 | [Transfers](workstreams/transfers.md) | HTTP ranges, direct I/O, proxy, resume, Azure upload, manifests, sparse files, bandwidth and peers | Real Azure tenant, peer throughput on multiple PCs, Hyper-V mounting |
-| [Library and queues](workstreams/library.md) | Batch input, lifecycle, scheduling, queue limits, filtering and tags | Long suspend and clock-change scenarios |
+| [Library and queues](workstreams/library.md) | Batch input, lifecycle, scheduling, queue limits, filtering and tags | Physical suspend and wake |
 | [Desktop and releases](workstreams/desktop.md) | WPF, English and Persian, themes, update checks, CI, installer and portable binary | Authenticode signing and additional accessibility checks |
 
 Each workstream specifies behavior, test evidence and remaining checks. Update both the summary and the relevant file when changing a default or completing a check. Browser integration is outside the first release.

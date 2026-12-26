@@ -31,4 +31,5 @@ A schedule stores an absolute UTC time. A due transfer waits for a stopped queue
 - [x] Batch validation, collisions, reserved names and duplicate removal.
 - [x] Encrypted state round trip including Persian tags.
 - [x] Queue rotation, simultaneous limits, future starts, stop and restart.
-- [ ] Verify sleep and resume across timezone and daylight-saving changes.
+- [x] Simulate waking after a missed schedule with a changed UTC offset and a backward clock adjustment. The job starts once.
+- [ ] Confirm suspend and wake behavior on physical Windows hardware.

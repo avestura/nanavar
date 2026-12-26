@@ -51,6 +51,26 @@ public class LibraryTests
     }
 
     [TestMethod]
+    public async Task MissedScheduleStartsOnceAfterClockAndOffsetChanges()
+    {
+        var library = new Library();
+        var due = new DateTimeOffset(2026, 11, 1, 1, 45, 0, TimeSpan.FromHours(-4));
+        var job = Batch.CreateDownloads(Batch.Links("https://test.invalid/scheduled"), Path.GetTempPath(), library,
+            library.Queues[0].Id, [], due.ToUniversalTime(), new()).Single();
+        library.Transfers.Add(job);
+        var manager = new QueueManager(library, new Waiting());
+        manager.Tick(due.AddSeconds(-1).ToOffset(TimeSpan.FromHours(2)));
+        Assert.AreEqual(0, manager.Active);
+        // The local time at wake-up reads 01:15 after the daylight saving transition.
+        manager.Tick(due.AddMinutes(30).ToOffset(TimeSpan.FromHours(-5)));
+        Assert.AreEqual(TransferState.InProgress, job.State);
+        manager.Tick(due.AddHours(-2));
+        manager.Tick(due.AddHours(1));
+        Assert.AreEqual(1, manager.Active);
+        await manager.StopAsync();
+    }
+
+    [TestMethod]
     public async Task EnforcesLimitsWhileSchedulingAndStoppingQueues()
     {
         var library = new Library { GlobalLimit = 3 };

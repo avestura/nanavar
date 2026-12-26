@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using FastDownload.Upload;
 using FastDownload.Utilities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -101,6 +102,7 @@ public class TransferTests
         var job = Job(name);
         await Execute(job);
         Assert.IsTrue(data.AsSpan().SequenceEqual(File.ReadAllBytes(job.LocalPath)));
+        Assert.IsFalse(File.GetAttributes(job.LocalPath).HasFlag(FileAttributes.SparseFile));
         await Assert.ThrowsExactlyAsync<InputError>(() => Execute(job));
     }
 
@@ -151,6 +153,41 @@ public class TransferTests
         var job = Job(options: new() { SkipZeros = true, ChunkMb = 1, Adaptive = false });
         await Execute(job);
         Assert.IsTrue(data.AsSpan().SequenceEqual(File.ReadAllBytes(job.LocalPath)));
+    }
+
+    [TestMethod]
+    [DataRow(SparseHandlingMode.SkipHoles)]
+    [DataRow(SparseHandlingMode.Compact)]
+    public async Task SparseArchiveRestoresHolesAndRejectsAnotherManifest(SparseHandlingMode mode)
+    {
+        var original = new byte[5 * 1024 * 1024 + 17];
+        original[4096] = 123;
+        original[^1] = 45;
+        data = original;
+        var source = Job("source.bin", new() { SkipZeros = true, ChunkMb = 1, Adaptive = false });
+        await Execute(source);
+        Assert.IsTrue(File.GetAttributes(source.LocalPath).HasFlag(FileAttributes.SparseFile));
+        var archive = Path.Combine(folder, "sparse.fd");
+        var upload = new Transfer
+        {
+            Upload = true, Remote = new Uri(archive), LocalPath = source.LocalPath, QueueId = Guid.NewGuid(),
+            Options = new() { SparseMode = mode, ChunkMb = 1, Checksum = BuildXL.Cache.ContentStore.Hashing.HashType.SHA256 }
+        };
+        await Execute(upload);
+        data = File.ReadAllBytes(archive);
+        var manifest = store.Manifest(upload.Id);
+        var options = new TransferOptions { ExpectedManifest = manifest };
+        var restored = Job("restored.bin", options);
+        await Execute(restored);
+        Assert.IsTrue(original.AsSpan().SequenceEqual(File.ReadAllBytes(restored.LocalPath)));
+        Assert.IsTrue(File.GetAttributes(restored.LocalPath).HasFlag(FileAttributes.SparseFile));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(manifest))!;
+        json["CorrelationId"] = Guid.NewGuid().ToString();
+        File.WriteAllText(manifest, json.ToJsonString());
+        var other = Job("other.bin", options);
+        var error = await Assert.ThrowsExactlyAsync<InputError>(() => Execute(other));
+        Assert.AreEqual("ManifestMismatch", error.Message);
+        Assert.IsFalse(File.Exists(other.LocalPath));
     }
 
     [TestMethod]

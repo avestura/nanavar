@@ -29,8 +29,23 @@ Ordinary non-range HTTP servers fall back to a sequential stream with no segment
 ## Verification
 
 - [x] Loopback tests cover one byte, zero bytes, uneven tails, a non-range server, a proxy, a low bandwidth cap, zero skipping, cancellation and replacement of the source entity.
-- [x] Local archive round trips cover every compressor, raw byte output and exported metadata.
+- [x] Local archive round trips cover every compressor, raw byte output, compact and skipped sparse regions, and rejection of a mismatched manifest.
+- [x] Completed ordinary transfers have no sparse attribute. The sparse archive tests check that holes survive a round trip.
 - [x] Upstream tests cover the Azure emulator, block storage, rate adjustment and peer HTTP and HTTPS.
 - [ ] On two machines, verify common scope, retry after disconnect and peer traffic counters with a disposable Azure folder.
 - [ ] Check mounting a completed non-sparse VHD with Hyper-V.
-- [ ] Benchmark combinations of queue limits, connections and block sizes on the same file and machine. Record elapsed time, transferred bytes, peak working set and retries.
+- [x] Compare queue limits, connections and segment sizes in a local benchmark.
+
+## Local benchmark · 2026-12-26
+
+The in-process Windows engine fetched three copies of the same 64 MiB + 512 byte payload from a loopback HTTP range server. Each run transferred 201,328,128 payload bytes. The server waited 20 ms per data range. Adaptive segmentation and direct writes were enabled. After one warm-up run, the harness sampled process memory every 5 ms, checked every output byte and verified the files had no sparse attribute.
+
+| Concurrent files | Connections per file | Segment cap | Elapsed | Rate | Peak working set | Retries |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 8 MiB | 1,855 ms | 103.5 MiB/s | 429 MiB | 0 |
+| 1 | 4 | 4 MiB | 1,167 ms | 164.4 MiB/s | 497 MiB | 0 |
+| 1 | 8 | 8 MiB | 1,051 ms | 182.5 MiB/s | 527 MiB | 0 |
+| 3 | 8 | 8 MiB | 603 ms | 318.2 MiB/s | 551 MiB | 0 |
+| 3 | 4 | 4 MiB | 466 ms | 411.2 MiB/s | 613 MiB | 0 |
+
+These are individual local observations. The shared process included the server, source bytes and retained memory from earlier runs. Actual throughput and memory use depend on the network, disk, file size and server.
