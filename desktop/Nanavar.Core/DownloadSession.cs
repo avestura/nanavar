@@ -16,8 +16,12 @@ internal sealed class DownloadSession(Transfer job, LibraryStore store) : IDownl
     private string? validator;
     private uint size;
     private long bytes;
+    private long networkBytes;
+    private long receivedBytes;
     private long remoteSize;
     public long Bytes => Interlocked.Read(ref bytes);
+    public long NetworkBytes => Interlocked.Read(ref networkBytes);
+    public long ReceivedBytes => Interlocked.Read(ref receivedBytes);
     public long? Total { get; private set; }
     public HttpClientSettings ClientSettings { get; } = new(null) { Proxy = CreateProxy(job.Options.Proxy) };
 
@@ -65,7 +69,7 @@ internal sealed class DownloadSession(Transfer job, LibraryStore store) : IDownl
             if (snapshot.Validator != validator || snapshot.RemoteSize != remoteSize || size != snapshot.ChunkSize ||
                 partial.Length != snapshot.LocalSize || partial.LastWriteTimeUtc != snapshot.LastWrite) return false;
             completed.UnionWith(snapshot.Completed);
-            bytes = snapshot.Bytes;
+            bytes = receivedBytes = snapshot.Bytes;
             return true;
         }
         catch (Exception e) when (e is CryptographicException or JsonException or InvalidDataException)
@@ -98,6 +102,12 @@ internal sealed class DownloadSession(Transfer job, LibraryStore store) : IDownl
     }
 
     public bool IsComplete(int index) => completed.Contains(index);
+
+    public void Received(int payload, long logical)
+    {
+        Interlocked.Add(ref networkBytes, payload);
+        Interlocked.Add(ref receivedBytes, logical);
+    }
 
     public void Complete(int index, long length)
     {

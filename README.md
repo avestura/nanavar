@@ -26,7 +26,9 @@ All packages include the .NET runtime. The installer targets all users and requi
 1. Press **Ctrl+N** to enter a link or **Ctrl+V** to review clipboard links. Drop plain-text URLs on the window to prepare a batch.
 2. Select a folder, a queue and optional comma-separated tags. Use **Schedule for later** to choose a local start time.
 3. Select **Add to queue**. The default queue runs three files at a time. Each file starts with up to eight connections. Settings caps all queues at six simultaneous transfers by default.
-4. Use a row's pause or resume button. Click the row for details. The menu lets you edit tags, move an idle transfer, change its schedule, or export a FastDownload archive manifest.
+4. Use a row's pause or resume button. Click the row for details. Right-click it or select **…** to edit tags, move an idle transfer, change its schedule, or export a FastDownload archive manifest.
+
+The progress bar advances as data arrives. The speed estimate uses the last three seconds of network traffic. Pausing shows the amount already written to disk that can be reused on resume.
 
 Keep Nanavar open for scheduled transfers. If you close it, due jobs in running queues start at the next launch. Active jobs pause on close. Partial download reuse requires an unchanged file and an origin validator. Servers that ignore ranges use a single stream and restart on resume. Uploads restart on retry.
 

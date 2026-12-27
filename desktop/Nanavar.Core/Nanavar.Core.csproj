@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Nanavar.Tests" />
     <ProjectReference Include="../../src/FastDownload.csproj" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>

@@ -13,6 +13,8 @@ internal interface IDownloadSession
     HttpClientSettings ClientSettings { get; }
     bool Begin(RemoteFileMetadata metadata, uint chunkSize);
     bool IsComplete(int index);
+    // Payload bytes include retransmits. Logical progress counts each range only once.
+    void Received(int payload, long logical);
     void Complete(int index, long length);
 }
 

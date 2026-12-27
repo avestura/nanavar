@@ -95,7 +95,10 @@ public sealed class Transfer
     [JsonIgnore] public string Name => Path.GetFileName(LocalPath);
     [JsonIgnore] public string PartialPath => Path.Combine(Path.GetDirectoryName(LocalPath)!, $".nanavar-{Id:N}.part");
     [JsonIgnore] public double Speed { get; set; }
-    [JsonIgnore] public double Percent => State == TransferState.Done ? 100 : Total > 0 ? Math.Min(100, 100d * Bytes / Total.Value) : 0;
+    // Only completed writes belong in the persisted library and resume checkpoint.
+    [JsonIgnore] internal long ReceivedBytes { get; set; }
+    [JsonIgnore] public long ProgressBytes => State == TransferState.InProgress ? Math.Max(Bytes, ReceivedBytes) : Bytes;
+    [JsonIgnore] public double Percent => State == TransferState.Done ? 100 : Total > 0 ? Math.Min(99.9, 100d * ProgressBytes / Total.Value) : 0;
 }
 
 public sealed class TransferQueue

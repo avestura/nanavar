@@ -8,6 +8,18 @@ namespace Nanavar.Tests;
 public class LibraryTests
 {
     [TestMethod]
+    public void RateBridgesBriefGapsThenClearsAfterAStall()
+    {
+        var rate = new TransferRate();
+        Assert.AreEqual(0d, rate.Update(0.2, 0));
+        Assert.IsTrue(rate.Update(0.4, 4096) > 0);
+        Assert.IsTrue(rate.Update(1.5, 4096) > 0);
+        Assert.IsTrue(rate.Update(2, 8192) > 0);
+        Assert.AreEqual(0d, rate.Update(5.1, 8192));
+        Assert.IsTrue(rate.Update(5.3, 9000) > 0);
+    }
+
+    [TestMethod]
     public void BatchRejectsInvalidInputAndResolvesNames()
     {
         var links = Batch.Links("https://test.invalid/a.zip https://test.invalid/a.zip#x\nhttps://test.invalid/a.zip?b=1");

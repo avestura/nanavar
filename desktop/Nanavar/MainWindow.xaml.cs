@@ -17,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly QueueManager manager = new(Data, new TransferEngine(Store));
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly Stopwatch chartClock = Stopwatch.StartNew();
     private string page = "Downloads";
     private TransferQueue? queue;
     private string? tag;
@@ -29,12 +30,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
-        StateChanged += (_, _) =>
-        {
-            Shell.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : default;
-            Zoom.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
-        };
         Restyle();
         timer.Tick += (_, _) => Tick();
         timer.Start();
@@ -55,7 +50,7 @@ public partial class MainWindow : Window
         Download.Content = Label("\uE710", T("NewDownload"));
         Download.ToolTip = "Ctrl + N";
         SettingsButton.Content = Label("\uE713", T("Settings"));
-        Theme.Content = Dark ? "\uE706" : "\uE708";
+        Theme.Content = Icon(Dark ? "\uE706" : "\uE708", 17);
         Theme.ToolTip = T(Dark ? "Light" : "Dark");
         Update.Content = Label("\uE895", T("UpdateReady"));
         building = true;
@@ -84,24 +79,19 @@ public partial class MainWindow : Window
         void Add(Panel panel, string glyph, string title, int count, bool chosen, Action click, bool hasCount = true)
         {
             var dock = new DockPanel();
-            var icon = Icon(glyph, 17);
-            icon.Margin = new Thickness(0, 0, 12, 0);
+            var icon = Icon(glyph);
+            icon.Margin = new Thickness(0, 0, 14, 0);
             dock.Children.Add(icon);
             if (hasCount)
             {
-                var badge = Text(count.ToString(), 12, chosen ? "Accent" : "Sub");
+                var badge = Text(count.ToString(), 12, "Sub");
                 DockPanel.SetDock(badge, Dock.Right);
                 badge.Margin = new Thickness(6, 0, 0, 0);
                 dock.Children.Add(badge);
             }
             dock.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             var button = Button(dock, "Nav", click);
-            if (chosen)
-            {
-                button.FontWeight = FontWeights.SemiBold;
-                button.Background = Brush("Soft");
-                button.Foreground = Brush("Accent");
-            }
+            if (chosen) button.Tag = "Selected";
             panel.Children.Add(button);
         }
 
@@ -157,7 +147,7 @@ public partial class MainWindow : Window
             $"{t.Name} {t.Remote.Host} {string.Join(" ", t.Tags)}".Contains(Search.Text.Trim(), StringComparison.OrdinalIgnoreCase));
         rows = (newest ? list.Reverse() : list).Select(t => new TransferRow(t)).ToArray();
         Rows.ItemsSource = rows;
-        Sort.Content = newest ? "\uE74B" : "\uE74A";
+        Sort.Content = Icon(newest ? "\uE74B" : "\uE74A");
         Sort.ToolTip = T(newest ? "Newest" : "Oldest");
         Rows.Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Empty.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -174,6 +164,8 @@ public partial class MainWindow : Window
     {
         if (closing) return;
         if (manager.Tick(DateTimeOffset.UtcNow)) { Save(); Refresh(); }
+        var interval = TimeSpan.FromMilliseconds(manager.Active > 0 ? 150 : 400);
+        if (timer.Interval != interval) timer.Interval = interval;
         foreach (var row in rows.Where(r => manager.IsBusy(r.Job))) row.Refresh();
         RefreshActivity();
     }
@@ -184,9 +176,15 @@ public partial class MainWindow : Window
         double up = Data.Transfers.Where(t => t.Upload).Sum(t => t.Speed);
         UpRate.Text = Speed(up);
         DownRate.Text = Speed(down);
-        Activity.Text = manager.Active == 0 ? T("Idle") : $"{manager.Active}  {T("Active")}";
-        history.Enqueue(down + up);
-        if (history.Count > 51) history.Dequeue();
+        int active = Data.Transfers.Count(t => t.State is TransferState.InProgress or TransferState.Pausing);
+        Activity.Text = active == 0 ? T("Idle") : $"{active}  {T("Active")}";
+        if (chartClock.ElapsedMilliseconds >= 400)
+        {
+            chartClock.Restart();
+            history.Enqueue(down + up);
+            if (history.Count > 51) history.Dequeue();
+        }
+        if (history.Count == 0) return;
         var max = Math.Max(1, history.Max());
         Chart.Points = new PointCollection(history.Select((p, i) => new Point((51 - history.Count + i) * 2, 23 - 21 * p / max)));
     }
@@ -288,14 +286,28 @@ public partial class MainWindow : Window
         if (!e.Handled) Details(((TransferRow)((Border)sender).DataContext).Job);
     }
 
-    private void RowMenu(object sender, RoutedEventArgs e)
+    private void RowMenu(object sender, RoutedEventArgs e) =>
+        TransferMenu((Button)sender, PlacementMode.Bottom).IsOpen = true;
+
+    private void RowRightClick(object sender, MouseButtonEventArgs e)
     {
-        var button = (Button)sender;
-        var job = ((TransferRow)button.DataContext).Job;
-        var menu = new ContextMenu { FlowDirection = Shell.FlowDirection, PlacementTarget = button, Placement = PlacementMode.Bottom };
+        TransferMenu((Border)sender, PlacementMode.MousePoint).IsOpen = true;
+        e.Handled = true;
+    }
+
+    internal ContextMenu TransferMenu(FrameworkElement target, PlacementMode placement)
+    {
+        var job = ((TransferRow)target.DataContext).Job;
+        // A popup can inherit its placement target's icon font. Only the icon
+        // elements should ever use Segoe Fluent Icons, including in RTL menus.
+        var menu = new ContextMenu
+        {
+            FontFamily = FontFamily, FontSize = 14, FlowDirection = Shell.FlowDirection,
+            PlacementTarget = target, Placement = placement, MinWidth = 210
+        };
         void Item(string key, string glyph, Action click)
         {
-            var item = new MenuItem { Header = T(key), Icon = Icon(glyph) };
+            var item = new MenuItem { Header = T(key), FontFamily = FontFamily, Icon = Icon(glyph) };
             item.Click += (_, _) => click();
             menu.Items.Add(item);
         }
@@ -313,7 +325,7 @@ public partial class MainWindow : Window
                 catch { Alert(T("DiskError")); }
             });
         }
-        menu.IsOpen = true;
+        return menu;
     }
 
     private void ToggleTheme(object sender, RoutedEventArgs e)
@@ -337,13 +349,6 @@ public partial class MainWindow : Window
     {
         if (update != null) Process.Start(new ProcessStartInfo(update.AbsoluteUri) { UseShellExecute = true });
     }
-    private void Minimize(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
-    private void Maximize(object sender, RoutedEventArgs e)
-    {
-        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
-        else SystemCommands.MaximizeWindow(this);
-    }
-    private void ExitApp(object sender, RoutedEventArgs e) => Close();
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);

@@ -55,29 +55,30 @@ public sealed class TransferRow(Transfer job) : INotifyPropertyChanged
     public Transfer Job => job;
     public string Name => job.Name;
     public TextAlignment Alignment => Persian ? TextAlignment.Right : TextAlignment.Left;
-    public string Icon => job.Upload ? "\uE898" : Path.GetExtension(Name).ToLowerInvariant() switch
+    private ImageSource? image;
+    private bool loading;
+    public ImageSource? Image
     {
-        ".zip" or ".rar" or ".7z" or ".gz" => "\uF012",
-        ".mp4" or ".mkv" or ".webm" => "\uE714",
-        ".png" or ".jpg" or ".webp" or ".gif" => "\uEB9F",
-        ".mp3" or ".wav" or ".flac" => "\uE8D6",
-        ".exe" or ".msi" or ".msix" => "\uECAA",
-        _ => "\uE8A5"
-    };
+        get
+        {
+            if (!loading) _ = LoadImage();
+            return image;
+        }
+    }
+
+    private async Task LoadImage()
+    {
+        loading = true;
+        try { image = await FileTypeIcons.GetAsync(Path.GetExtension(Name)); }
+        catch (Exception) { return; } // The generic document glyph remains available.
+        PropertyChanged?.Invoke(this, new(nameof(Image)));
+    }
+
     public string Status => T(job.State.ToString()) + (job.State == TransferState.InProgress && job.Total > 0 ? $"  {Percent:0.#}%" : "");
-    private (string Ink, string Fill) FileColors => Icon switch
-    {
-        "\uF012" => ("Amber", "Sand"),
-        "\uE714" or "\uE8D6" => ("Violet", "Lilac"),
-        "\uEB9F" or "\uE898" => ("Good", "Mint"),
-        _ => ("Accent", "Soft")
-    };
-    public Brush IconBrush => App.Brush(FileColors.Ink);
-    public Brush TileBrush => App.Brush(FileColors.Fill);
     public Brush Color => App.Brush(job.State switch
     {
         TransferState.Done => "Good", TransferState.Error => "Danger",
-        TransferState.InProgress => "Accent", TransferState.Scheduled => "Violet", _ => "Sub"
+        TransferState.InProgress => "Accent", _ => "Sub"
     });
     public string Caption
     {
@@ -86,13 +87,13 @@ public sealed class TransferRow(Transfer job) : INotifyPropertyChanged
             var parts = new List<string>();
             if (job.Error != null) parts.Add(T(job.Error));
             if (job.State == TransferState.Scheduled && job.StartAt != null) parts.Add(Ui.Time(job.StartAt.Value));
-            if (job.Total != null || job.Bytes > 0)
+            if (job.Total != null || job.ProgressBytes > 0)
                 parts.Add(job.Total != null && job.State != TransferState.Done ?
-                    $"{Ui.Size(job.Bytes)} / {Ui.Size(job.Total.Value)}" : Ui.Size(job.Bytes));
+                    $"{Ui.Size(job.ProgressBytes)} / {Ui.Size(job.Total.Value)}" : Ui.Size(job.ProgressBytes));
             if (job.State == TransferState.InProgress)
             {
                 parts.Add(Ui.Speed(job.Speed));
-                var seconds = (job.Total - job.Bytes) / job.Speed;
+                var seconds = (job.Total - job.ProgressBytes) / job.Speed;
                 if (seconds is > 0 and < 864000) parts.Add($"{T("Remaining")} {TimeSpan.FromSeconds((int)seconds.Value):g}");
             }
             parts.Add(job.Remote.Host);
@@ -103,7 +104,7 @@ public sealed class TransferRow(Transfer job) : INotifyPropertyChanged
     public double Percent => job.Percent;
     public bool Indeterminate => job.Total == null;
     public Visibility ProgressVisible => job.State == TransferState.InProgress ||
-        (job.State == TransferState.Paused && job.Bytes > 0) ? Visibility.Visible : Visibility.Collapsed;
+        (job.State == TransferState.Paused && job.ProgressBytes > 0) ? Visibility.Visible : Visibility.Collapsed;
     public bool Available => !job.State.Equals(TransferState.Pausing) && !(job.State == TransferState.Queued &&
         Data.Queues.All(q => q.Id != job.QueueId || !q.Running));
     public string ActionIcon => job.State switch
@@ -117,5 +118,11 @@ public sealed class TransferRow(Transfer job) : INotifyPropertyChanged
         TransferState.Paused => "Resume", TransferState.Scheduled => "StartNow", _ => "Pause"
     });
     public event PropertyChangedEventHandler? PropertyChanged;
-    public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+    private static readonly PropertyChangedEventArgs[] ProgressChanges =
+        [new(nameof(Percent)), new(nameof(Indeterminate)), new(nameof(Caption)), new(nameof(Status))];
+
+    public void Refresh()
+    {
+        foreach (var change in ProgressChanges) PropertyChanged?.Invoke(this, change);
+    }
 }

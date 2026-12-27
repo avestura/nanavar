@@ -57,10 +57,10 @@ public partial class App : Application
 
     private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (Data.Theme == Appearance.System && e.Category == UserPreferenceCategory.General)
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
             Dispatcher.BeginInvoke(() =>
             {
-                if (IsDark() != Dark && MainWindow is MainWindow window) window.Restyle();
+                if (MainWindow is MainWindow window) window.Restyle();
             });
     }
 
@@ -84,30 +84,30 @@ public partial class App : Application
 #pragma warning disable WPF0001
         Current.ThemeMode = Dark ? ThemeMode.Dark : ThemeMode.Light;
 #pragma warning restore WPF0001
-        void Color(string key, string light, string dark)
+        void Color(string key, string light, string dark, string? resource = null)
         {
+            if (resource != null && Current.TryFindResource(resource) is Brush fluent)
+            {
+                Current.Resources[key] = fluent;
+                return;
+            }
             var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? dark : light));
             brush.Freeze();
             Current.Resources[key] = brush;
         }
-        Color("Canvas", "#F7F9FC", "#191B20");
-        Color("Rail", "#EFF3FA", "#202329");
-        Color("Card", "#FFFFFF", "#25282F");
-        Color("Ink", "#172239", "#F2F4FA");
-        Color("Sub", "#596980", "#B1BCD0");
-        Color("Line", "#DDE4EE", "#3A3E49");
-        Color("Soft", "#E1ECFF", "#273F63");
-        Color("Accent", "#175DCD", "#90BFFF");
-        Color("Blue", "#1861D8", "#2169DF");
-        Color("Good", "#087659", "#6ADCB5");
-        Color("Danger", "#B32835", "#FF929B");
-        Color("Hover", "#10064388", "#18FFFFFF");
-        Color("Art", "#EDF5FF", "#213451");
-        Color("Amber", "#936005", "#FFD88C");
-        Color("Sand", "#FFF1D1", "#423625");
-        Color("Mint", "#DCF5EC", "#1A4034");
-        Color("Violet", "#7142C7", "#CDB1FF");
-        Color("Lilac", "#EFE8FF", "#393055");
+        Color("Canvas", "#F3F3F3", "#202020");
+        Color("Layer", "#80FFFFFF", "#0DFFFFFF", "LayerFillColorDefaultBrush");
+        Color("Card", "#B3FFFFFF", "#0DFFFFFF", "CardBackgroundFillColorDefaultBrush");
+        Color("Ink", "#E4000000", "#FFFFFF", "TextFillColorPrimaryBrush");
+        Color("Sub", "#9E000000", "#C5FFFFFF", "TextFillColorSecondaryBrush");
+        Color("Line", "#0F000000", "#19000000", "CardStrokeColorDefaultBrush");
+        Color("Divider", "#14000000", "#15FFFFFF", "DividerStrokeColorDefaultBrush");
+        Color("Soft", "#09000000", "#0FFFFFFF", "SubtleFillColorSecondaryBrush");
+        Color("Hover", "#10000000", "#15FFFFFF", "SubtleFillColorTertiaryBrush");
+        Color("Accent", "#0067C0", "#60CDFF", "AccentFillColorDefaultBrush");
+        Color("Good", "#0F7B0F", "#6CCB5F", "SystemFillColorSuccessBrush");
+        Color("Danger", "#C42B1C", "#FF99A4", "SystemFillColorCriticalBrush");
+        Color("Art", "#E6EFF9", "#213451");
         foreach (var key in Strings.Keys) Current.Resources["L." + key] = T(key);
     }
 }

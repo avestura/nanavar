@@ -12,7 +12,7 @@ The desktop changes extend FastDownload revision [56ba3d9](https://github.com/mi
 
 ## Implementation tracker
 
-[Nanavar v0.1.0](https://github.com/avestura/nanavar/releases/tag/v0.1.0) is published for Windows x64. The [release workflow](https://github.com/avestura/nanavar/actions/runs/51983906932) passed 170 engine tests and 29 desktop tests. Two upstream manual tests were skipped. The [desktop workstream](workstreams/desktop.md#verification) records checks on the public downloads.
+The [latest Windows x64 release](https://github.com/avestura/nanavar/releases/latest) includes the installer, desktop ZIP and portable EXE. The [Windows workflow](https://github.com/avestura/nanavar/actions/workflows/build.yml) tests the engine and packaged apps before publishing. The [desktop workstream](workstreams/desktop.md#verification) records verification and remaining checks.
 
 | Workstream | Implemented | Verification still needed |
 | --- | --- | --- |

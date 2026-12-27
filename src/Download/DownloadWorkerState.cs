@@ -205,8 +205,11 @@ internal record struct DownloadWorkerState : IDisposable
         var input = globalState.Input;
         var cancellationToken = globalState.CancellationToken;
 
-        // The MemoryStream is only used to copy the response into the buffer, because we don't have a way to copy
-        // the response directly into the buffer without having a Stream as an in-between.
+        // Keep the high-water mark outside the retry loop. A repeat read consumes
+        // bandwidth but must not advance the same portion of the progress bar twice.
+        var session = input.Arguments.Session;
+        var logicalSize = item.Work.GetWrittenLength();
+        long covered = 0;
         using var bufferStream = buffer.CreateMemoryStream();
 
         var predecessor = globalState.ChunkServer?.ProxyChain?.PredecessorEntry;
@@ -363,23 +366,46 @@ internal record struct DownloadWorkerState : IDisposable
                         // WARNING: the code below can throw an exception if there's issues with the HTTP connection, because
                         // we're reading the response body into a buffer while we're receiving it. If it throws, we'll trigger
                         // the retry policy.
-                        if (globalState.DownloadRateLimiter is { } limiter)
+                        var limiter = globalState.DownloadRateLimiter;
+                        if (limiter != null || session != null)
                         {
                             using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
-                            using var bufferOwner = System.Buffers.MemoryPool<byte>.Shared.Rent(128 * 1024);
-                            for (long remaining = length; remaining > 0;)
+                            const int sliceSize = 128 * 1024;
+                            // Ordinary downloads read straight into the aligned block. A
+                            // compressed checksum requires writes through the hashing stream.
+                            using var scratch = hashingStream == null ? null : System.Buffers.MemoryPool<byte>.Shared.Rent(sliceSize);
+                            int offset = 0;
+                            while (offset < length)
                             {
-                                int count = (int)Math.Min(remaining, bufferOwner.Memory.Length);
-                                await limiter.AcquireAsync(count, cancellationToken);
-                                var piece = bufferOwner.Memory[..count];
-                                await source.ReadExactlyAsync(piece, cancellationToken);
-                                await targetStream.WriteAsync(piece, cancellationToken);
-                                remaining -= count;
+                                int count = (int)Math.Min(length - offset, sliceSize);
+                                if (limiter != null) await limiter.AcquireAsync(count, cancellationToken);
+                                while (count > 0)
+                                {
+                                    var piece = scratch == null ? buffer.Memory.Slice(offset, count) : scratch.Memory[..count];
+                                    int read;
+                                    try { read = await source.ReadAsync(piece, cancellationToken); }
+                                    catch (IOException error) when (!cancellationToken.IsCancellationRequested)
+                                    {
+                                        // Mirror HttpContent.CopyToAsync so a broken stream is retried.
+                                        throw new HttpRequestException("Range read failed.", error);
+                                    }
+                                    if (read == 0) throw new HttpRequestException(HttpRequestError.ResponseEnded, "Incomplete response body.");
+                                    if (hashingStream != null) await hashingStream.WriteAsync(piece[..read], cancellationToken);
+                                    offset += read;
+                                    count -= read;
+                                    if (session != null)
+                                    {
+                                        long logical = offset == length ? logicalSize : (long)(logicalSize * (double)offset / length);
+                                        session.Received(read, Math.Max(0, logical - covered));
+                                        covered = Math.Max(covered, logical);
+                                    }
+                                }
                             }
                         }
                         else
                         {
                             await response.Content.CopyToAsync(targetStream, cancellationToken);
+                            Contract.Assert(bufferStream.Length == length, "Response length did not match Content-Length");
                         }
 
                         var computedCompressedHash = hashingStream?.GetContentHash();
@@ -392,7 +418,6 @@ internal record struct DownloadWorkerState : IDisposable
                     }
 
                     state.GlobalState.Statistics.Increment(Counters.BytesDownloaded, chunk.Length);
-                    Contract.Assert(bufferStream.Length == length, "Reading response body into buffer yielded a content length that doesn't match Content-Length header");
 
                     if (predecessor != null)
                     {

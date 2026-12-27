@@ -31,7 +31,7 @@ jobs:
       - name: Publish the installer, desktop ZIP and portable executable
         shell: pwsh
         run: |
-          $version = '0.1.0'
+          $version = '0.1.1'
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected vMAJOR.MINOR.PATCH' }
             $version = $env:GITHUB_REF_NAME.Substring(1)

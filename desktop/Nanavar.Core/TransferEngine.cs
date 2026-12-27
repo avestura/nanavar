@@ -8,7 +8,7 @@ using FastDownload.Utilities;
 namespace Nanavar.Core;
 
 public sealed record ProgressSample(long Bytes, long? Total, long NetworkBytes, long PeerBytes = 0,
-    int Blocks = 0, int Retries = 0, bool Streaming = false);
+    int Blocks = 0, int Retries = 0, bool Streaming = false, long? ReceivedBytes = null);
 
 public interface ITransferEngine
 {
@@ -76,9 +76,9 @@ public sealed class TransferEngine(LibraryStore store) : ITransferEngine
             try
             {
                 await Observe(DownloadCommand.ExecuteAsync(download, stats, lifetime, lifetime.Token),
-                    () => new(session.Bytes, session.Total, stats.Read(Counters.BytesDownloaded),
+                    () => new(session.Bytes, session.Total, session.NetworkBytes,
                         stats.Read(Counters.PredecessorBytesDownloaded), (int)stats.Read(Counters.ChunksDownloadSucceeded),
-                        (int)stats.Read(Counters.ChunkDownloadHttpRetry)), report);
+                        (int)stats.Read(Counters.ChunkDownloadHttpRetry), ReceivedBytes: session.ReceivedBytes), report);
             }
             catch (RangeNotSupportedException) when (session.Total is null)
             {
@@ -104,7 +104,7 @@ public sealed class TransferEngine(LibraryStore store) : ITransferEngine
         while (!operation.IsCompleted)
         {
             report(read());
-            await Task.WhenAny(operation, Task.Delay(250));
+            await Task.WhenAny(operation, Task.Delay(100));
         }
         report(read());
         await operation;

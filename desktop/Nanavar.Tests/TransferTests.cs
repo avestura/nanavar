@@ -63,6 +63,22 @@ public class TransferTests
             ctx.Response.Headers.ETag = ctx.Request.Path == "/changed" && length > 100 ? "\"changed\"" : etag;
             ctx.Response.ContentLength = length;
             ctx.Response.Headers.ContentRange = $"bytes {start}-{range.To}/{file.Length}";
+            if (ctx.Request.Path == "/paced" && length == file.Length)
+            {
+                for (int i = 0; i < length; i += 16384)
+                {
+                    await ctx.Response.Body.WriteAsync(file.AsMemory(i, 16384));
+                    await Task.Delay(65);
+                }
+                return;
+            }
+            if (ctx.Request.Path == "/retry" && length == file.Length && ranges.Count == 1)
+            {
+                await ctx.Response.Body.WriteAsync(file.AsMemory(0, length / 2));
+                await Task.Delay(250);
+                ctx.Abort();
+                return;
+            }
             await ctx.Response.Body.WriteAsync(file.AsMemory(start, length));
         });
         await server.StartAsync();
@@ -104,6 +120,52 @@ public class TransferTests
         Assert.IsTrue(data.AsSpan().SequenceEqual(File.ReadAllBytes(job.LocalPath)));
         Assert.IsFalse(File.GetAttributes(job.LocalPath).HasFlag(FileAttributes.SparseFile));
         await Assert.ThrowsExactlyAsync<InputError>(() => Execute(job));
+    }
+
+    [TestMethod]
+    public async Task SpeedAndProgressAdvanceWhileOneBlockIsStillArriving()
+    {
+        data = new byte[512 * 1024];
+        Random.Shared.NextBytes(data);
+        var library = store.Load();
+        var job = Batch.CreateDownloads([Link("paced")], folder, library, library.Queues.Single().Id, [], null,
+            new() { Connections = 1, Adaptive = false }).Single();
+        library.Transfers.Add(job);
+        var manager = new QueueManager(library, engine);
+        var seen = new HashSet<long>();
+        try
+        {
+            for (int i = 0; i < 250; i++)
+            {
+                manager.Tick(DateTimeOffset.UtcNow);
+                if (manager.Active == 0) break;
+                if (job.ProgressBytes > 0 && job.ProgressBytes < data.Length && job.Speed > 0)
+                {
+                    Assert.AreEqual(0L, job.Bytes, "In-flight data must not enter the resume checkpoint.");
+                    Assert.IsTrue(job.Percent is > 0 and < 100);
+                    seen.Add(job.ProgressBytes);
+                }
+                await Task.Delay(50);
+            }
+            Assert.IsTrue(seen.Count >= 5, $"Only {seen.Count} mid-block updates");
+            Assert.AreEqual(TransferState.Done, job.State);
+            Assert.AreEqual(0d, job.Speed);
+            Assert.AreEqual(100d, job.Percent);
+            Assert.IsTrue(data.AsSpan().SequenceEqual(File.ReadAllBytes(job.LocalPath)));
+        }
+        finally { await manager.StopAsync(); }
+    }
+
+    [TestMethod]
+    public async Task RetriedRangeCountsNetworkTrafficWithoutInflatingProgress()
+    {
+        data = new byte[512 * 1024];
+        var samples = new List<ProgressSample>();
+        await engine.ExecuteAsync(Job("retry", new() { Adaptive = false }), samples.Add, default)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.IsTrue(samples.Last().NetworkBytes > data.Length);
+        Assert.AreEqual((long)data.Length, samples.Last().ReceivedBytes);
+        Assert.IsTrue(samples.All(s => s.ReceivedBytes <= data.Length));
     }
 
     [TestMethod]

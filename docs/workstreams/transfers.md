@@ -7,6 +7,7 @@
 | Feature | Behavior and defaults | UI |
 | --- | --- | --- |
 | Parallel ranges | Probe byte zero, inspect the archive footer and validate returned ranges. Up to 8 workers pull pending segments. Plain files start with a maximum of 8 MiB and use smaller aligned segments toward the end. Fixed chunks are available. | New download → Performance |
+| Live progress | Read payload bytes within each range. Estimate speed over three seconds using a monotonic clock. Retries count toward bandwidth and each range advances progress only once. Resume checkpoints include completed writes only. | Transfer row and status bar |
 | Direct writes | Use unbuffered write-through on Windows. Allocate a sparse staging file, trim alignment padding and clear its sparse flag for dense results. | Disk & integrity |
 | Write pipeline | Two writers, two decoders, two buffers per batch and two pending writes per writer. Async I/O is optional. | Disk & integrity |
 | Bandwidth | Each download has an independent cap. Zero disables the cap. The minimum is the lower bound for adaptive throttling after service retries. Throughput depends on the network, server and storage. UI MB values use powers of 1024. | Performance |
@@ -29,6 +30,7 @@ Ordinary non-range HTTP servers fall back to a sequential stream with no segment
 ## Verification
 
 - [x] Loopback tests cover one byte, zero bytes, uneven tails, a non-range server, a proxy, a low bandwidth cap, zero skipping, cancellation and replacement of the source entity.
+- [x] A slow single block reports intermediate progress and speed before its first disk write. A dropped connection retries without inflating progress. A prolonged stall clears the rate.
 - [x] Local archive round trips cover every compressor, raw byte output, compact and skipped sparse regions, and rejection of a mismatched manifest.
 - [x] Completed ordinary transfers have no sparse attribute. The sparse archive tests check that holes survive a round trip.
 - [x] Upstream tests cover the Azure emulator, block storage, rate adjustment and peer HTTP and HTTPS.

@@ -3,6 +3,29 @@ using System.Net;
 
 namespace Nanavar.Core;
 
+// Estimate the payload rate over three seconds of monotonic time. The short
+// low-pass filter softens changes when a burst leaves the rolling window.
+internal sealed class TransferRate
+{
+    private readonly Queue<(double Time, long Bytes)> history = new([(0, 0)]);
+    private double lastTime;
+    private double speed;
+
+    public double Update(double seconds, long bytes)
+    {
+        double delta = seconds - lastTime;
+        if (delta < 0.1) return speed;
+        lastTime = seconds;
+        history.Enqueue((seconds, bytes));
+        while (history.Count > 1 && seconds - history.Peek().Time > 3) history.Dequeue();
+        var first = history.Peek();
+        if (bytes <= first.Bytes) return speed = 0;
+        double average = (bytes - first.Bytes) / (seconds - first.Time);
+        speed = speed == 0 ? average : speed + (average - speed) * (1 - Math.Exp(-delta / 0.45));
+        return speed;
+    }
+}
+
 // All library mutations are serialized on the host's dispatcher. A worker only
 // publishes an immutable sample, so high throughput cannot flood the UI queue.
 public sealed class QueueManager(Library library, ITransferEngine engine)
@@ -13,7 +36,7 @@ public sealed class QueueManager(Library library, ITransferEngine engine)
         public CancellationTokenSource Stop { get; } = new();
         public Task Work { get; set; } = Task.CompletedTask;
         public volatile ProgressSample? Sample;
-        private long previous;
+        private readonly TransferRate rate = new();
         private readonly Stopwatch clock = Stopwatch.StartNew();
 
         public void Read()
@@ -21,16 +44,12 @@ public sealed class QueueManager(Library library, ITransferEngine engine)
             if (Sample is not { } s) return;
             Job.Total = s.Total;
             Job.Bytes = s.Bytes;
+            Job.ReceivedBytes = s.ReceivedBytes ?? s.Bytes;
             Job.Streaming = s.Streaming;
             Job.Blocks = s.Blocks;
             Job.Retries = s.Retries;
             Job.PeerBytes = s.PeerBytes;
-            if (clock.ElapsedMilliseconds >= 750)
-            {
-                Job.Speed = Math.Max(0, s.NetworkBytes - previous) / clock.Elapsed.TotalSeconds;
-                previous = s.NetworkBytes;
-                clock.Restart();
-            }
+            Job.Speed = rate.Update(clock.Elapsed.TotalSeconds, s.NetworkBytes);
         }
     }
 
@@ -84,6 +103,7 @@ public sealed class QueueManager(Library library, ITransferEngine engine)
             run.Read();
             var job = run.Job;
             job.Speed = 0;
+            job.ReceivedBytes = 0;
             if (run.Work.IsCompletedSuccessfully)
             {
                 job.Total ??= job.Bytes;

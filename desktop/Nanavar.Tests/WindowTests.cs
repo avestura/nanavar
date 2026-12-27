@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -24,7 +25,7 @@ public class WindowTests
         {
             var app = new App();
             app.InitializeComponent();
-            app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () =>
             {
                 try
                 {
@@ -55,14 +56,52 @@ public class WindowTests
                     Sample("Field-recordings.flac", "Media", TransferState.Queued, 0, 0);
                     Sample("Desktop-tools.msi", "Work", TransferState.Scheduled, 0, 0);
                     Sample("Northern-lights-4K.mp4", "Media", TransferState.Paused, 3200, 64);
+                    Sample("Project-archive.zip", "Work", TransferState.InProgress, 2048, 38);
+                    App.Data.Transfers.Last().Speed = 12.5 * 1024 * 1024;
+                    await Task.WhenAll(App.Data.Transfers.Select(job => FileTypeIcons.GetAsync(Path.GetExtension(job.Name))));
                     foreach (var language in new[] { "en", "fa" })
                     {
                         App.Data.Language = language;
                         App.Data.Theme = language == "en" ? Appearance.Light : Appearance.Dark;
                         main.Restyle();
                         Render(main, language);
-                        Assert.AreEqual(5, main.Rows.Items.Count);
+                        Assert.AreEqual(6, main.Rows.Items.Count);
                         Assert.AreEqual(language == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, main.Shell.FlowDirection);
+                        var progress = Descendants<TransferProgressBar>(main.Rows).First();
+                        Assert.AreEqual(38, progress.Target, 0.01);
+                        var active = (TransferRow)progress.DataContext;
+                        var originalBytes = active.Job.Bytes;
+                        active.Job.Bytes = active.Job.Total!.Value / 2;
+                        active.Refresh();
+                        Assert.AreEqual(50d, progress.Target);
+                        Assert.AreEqual(50d, progress.GetAnimationBaseValue(ProgressBar.ValueProperty));
+                        if (SystemParameters.ClientAreaAnimation && progress.IsVisible)
+                            Assert.IsTrue(progress.HasAnimatedProperties);
+                        active.Job.Bytes = originalBytes;
+                        active.Refresh();
+                        Assert.AreEqual(38, progress.Value, 0.01);
+                        var more = Descendants<Button>(main.Rows).First(button => button.Name == "MoreButton");
+                        var menu = main.TransferMenu(more, PlacementMode.Bottom);
+                        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        menu.Closed += (_, _) => closed.TrySetResult();
+                        menu.IsOpen = true;
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        menu.UpdateLayout();
+                        Assert.AreEqual(main.Shell.FlowDirection, menu.FlowDirection);
+                        var items = menu.Items.OfType<MenuItem>().ToArray();
+                        Assert.AreEqual(App.T("Details"), items[0].Header);
+                        Assert.AreEqual(App.T("EditTags"), items[1].Header);
+                        foreach (var item in items)
+                        {
+                            Assert.AreEqual(main.FontFamily, item.FontFamily);
+                            Assert.AreNotEqual(item.FontFamily, ((TextBlock)item.Icon).FontFamily);
+                        }
+                        Capture(menu, menu.Background, language + "-menu");
+                        menu.IsOpen = false;
+                        // Let the popup release mouse capture and finish closing its
+                        // native window before another dialog or dispatcher shutdown.
+                        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         foreach (bool upload in new[] { false, true })
                         {
                             var form = new TransferDialog(main, upload, group, null, "", false);
@@ -100,11 +139,26 @@ public class WindowTests
         }
     }
 
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var element in Descendants<T>(child)) yield return element;
+        }
+    }
+
     private static void Render(Window window, string name)
     {
         window.UpdateLayout();
         var content = (FrameworkElement)window.Content;
         Assert.IsTrue(content.ActualWidth > 300 && content.ActualHeight > 250);
+        Capture(content, window.Background, name);
+    }
+
+    private static void Capture(FrameworkElement content, Brush background, string name)
+    {
         if (Environment.GetEnvironmentVariable("NANAVAR_PREVIEWS") is not { } folder) return;
         Directory.CreateDirectory(folder);
         var image = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -112,7 +166,7 @@ public class WindowTests
         using (var context = visual.RenderOpen())
         {
             var bounds = new Rect(0, 0, image.Width, image.Height);
-            context.DrawRectangle(window.Background, null, bounds);
+            context.DrawRectangle(background, null, bounds);
             context.DrawRectangle(new VisualBrush(content), null, bounds);
         }
         image.Render(visual);

@@ -9,7 +9,7 @@ Paused|Paused|متوقف‌شده
 Pausing|Pausing…|در حال توقف…
 AllStates|All statuses|همه وضعیت‌ها
 Status|Status|وضعیت
-Queues|QUEUES|صف‌ها
+Queues|Queues|صف‌ها
 Queue|Queue|صف
 AddQueue|New queue|صف جدید
 QueueName|Queue name|نام صف
@@ -23,7 +23,7 @@ Stopped|Stopped|متوقف
 Limit|Simultaneous transfers|انتقال‌های هم‌زمان
 StartQueue|Start queue|شروع صف
 StopQueue|Stop queue|توقف صف
-Tags|TAGS|برچسب‌ها
+Tags|Tags|برچسب‌ها
 TagsInput|Tags, separated by commas|برچسب‌ها با جداکنندهٔ ویرگول
 EditTags|Edit tags, queue & schedule|ویرایش برچسب، صف و زمان
 Search|Search by name, host or tag|جست‌وجو با نام، میزبان یا برچسب
