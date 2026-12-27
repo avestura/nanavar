@@ -1,5 +1,7 @@
 # Nanavar  ·  نان‌آور
 
+[Website](https://github.avestura.dev/nanavar/) · [وب‌سایت فارسی](https://github.avestura.dev/nanavar/fa/) · [Latest release](https://github.com/avestura/nanavar/releases/latest)
+
 Nanavar is an MIT-licensed C# download manager for Windows 11 x64. It runs [Microsoft FastDownload](https://github.com/microsoft/FastDownload) inside the app. The interface supports English, Persian, right-to-left layout and Windows light and dark themes.
 
 ![Nanavar on Windows with sample downloads, queues and tags](docs/images/nanavar.png)

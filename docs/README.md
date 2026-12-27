@@ -19,5 +19,6 @@ The [latest Windows x64 release](https://github.com/avestura/nanavar/releases/la
 | [Transfers](workstreams/transfers.md) | HTTP ranges, direct I/O, proxy, resume, Azure upload, manifests, sparse files, bandwidth and peers | Real Azure tenant, peer throughput on multiple PCs, Hyper-V mounting |
 | [Library and queues](workstreams/library.md) | Batch input, lifecycle, scheduling, queue limits, filtering and tags | Physical suspend and wake |
 | [Desktop and releases](workstreams/desktop.md) | WPF, English and Persian, themes, update checks, CI, installer and portable binary | Authenticode signing and additional accessibility checks |
+| [Project website](workstreams/website.md) | English and Persian download pages, Boxy, screenshot previews and GitHub Pages deployment | Screen reader pass with NVDA or VoiceOver |
 
 Each workstream specifies behavior, test evidence and remaining checks. Update both the summary and the relevant file when changing a default or completing a check. Browser integration is outside the first release.

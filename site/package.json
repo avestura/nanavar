@@ -1,0 +1,12 @@
+{
+  "name": "nanavar-pages",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node boxy-check.mjs --strict ../artifacts/pages/nanavar && node verify.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}

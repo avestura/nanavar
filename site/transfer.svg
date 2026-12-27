@@ -1,0 +1,78 @@
+<svg class="transfer-art" viewBox="0 0 512 480" fill="none" stroke="currentColor"
+     stroke-width="1.5" stroke-linejoin="miter" aria-hidden="true" focusable="false"
+     xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M-1 1L1-1M0 4L4 0M3 5L5 3" stroke-width="1"/>
+    </pattern>
+    <pattern id="stipple" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 1H1" stroke-width="1"/>
+    </pattern>
+    <g id="drive">
+      <path d="M88 292L256 208L424 292V320L256 404L88 320Z" fill="var(--bx-canvas)"/>
+      <path d="M256 376L424 292V320L256 404Z" fill="url(#hatch)"/>
+      <path d="M88 292L256 376V404"/>
+      <path d="M95 303L100 305M95 309L100 311M243 377L248 379M243 383L248 385" stroke-width="2"/>
+      <g transform="matrix(1 .5 0 1 112 304)">
+        <path d="M0 9H80V19H0Z" fill="var(--bx-ink)"/>
+        <path d="M4 13H72" stroke="var(--bx-canvas)" stroke-width="2"/>
+        <path d="M92 11H110V17H92Z" fill="var(--bx-accent)" stroke="none"/>
+        <path d="M114 11H120V17H114Z" fill="currentColor" stroke="none"/>
+      </g>
+    </g>
+    <g id="switch">
+      <path d="M-4-4H4V4H-4Z" fill="var(--bx-canvas)"/>
+    </g>
+    <g id="block">
+      <path d="M196 0L228-16L316 28V40L284 56L196 12Z" fill="var(--bx-canvas)"/>
+      <path d="M196 0L284 44V56L196 12Z" fill="var(--bx-accent)"/>
+      <path d="M284 44L316 28V40L284 56Z" fill="url(#hatch)"/>
+    </g>
+  </defs>
+
+  <!-- Separate parallel traces converge at the drive. -->
+  <g stroke="var(--bx-line-strong)" stroke-width="1">
+    <path d="M0 168L72 204H120L216 252M0 180L72 216H120L216 264M0 192L72 228H120L216 276"/>
+    <path d="M512 168L432 208H392L312 248M512 180L432 220H392L312 260M512 192L432 232H392L312 272"/>
+    <path d="M0 394L72 358H120L160 338M0 406L72 370H120L160 350M0 418L72 382H120L160 362"/>
+    <path d="M512 396L432 356H392L352 336M512 408L432 368H392L352 348M512 420L432 380H392L352 360"/>
+  </g>
+  <g stroke="var(--bx-accent)" stroke-width="2">
+    <path d="M16 176L72 204H84M60 210L72 216H112M24 204L48 216M468 190L432 208H416M480 196L460 206M464 216L432 232H400"/>
+    <path d="M40 374L72 358H100M36 400L72 382H80M480 392L432 368H424M448 388L432 380H404"/>
+  </g>
+  <use href="#switch" x="96" y="216"/><use href="#switch" x="412" y="232"/>
+  <use href="#switch" x="72" y="382"/><use href="#switch" x="432" y="368"/>
+
+  <!-- Two stacked disks, separated by a recessed connector. -->
+  <path d="M88 368L256 284L424 368L256 452Z" fill="url(#stipple)" stroke="none"/>
+  <use href="#drive" y="40"/>
+  <path d="M104 316L256 240L408 316V340L256 416L104 340Z" fill="currentColor"/>
+  <path d="M408 330L424 338M104 330L88 338" stroke-width="1"/>
+  <use href="#drive"/>
+  <path d="M100 292L256 214L412 292L256 370Z" stroke-width="1"/>
+  <path d="M148 292L256 238L364 292L256 346Z" stroke-dasharray="4 4" stroke-width="1"/>
+  <path d="M180 292L256 254L332 292L256 330Z" fill="url(#hatch)"/>
+  <path d="M200 292L256 264L312 292L256 320Z" fill="currentColor"/>
+  <path d="M124 292L144 302M124 292L144 282M388 292L368 302M388 292L368 282M236 348L256 358L276 348"/>
+
+  <!-- Exploded download mark. Each slab is one part of the transfer. -->
+  <g stroke-dasharray="4 4" stroke-width="1">
+    <path d="M144 168V270M368 244V272M240 295V312"/>
+  </g>
+  <path d="M144 156L176 140L196 150V120L228 104L316 148V200L368 226L272 282L240 298Z" fill="var(--bx-canvas)"/>
+  <path d="M284 164L316 148V200L284 216Z" fill="url(#hatch)"/>
+  <path d="M284 216L316 200L368 226L336 242Z" fill="var(--bx-canvas)"/>
+  <path d="M336 242L368 226L272 282L240 298Z" fill="var(--bx-ink)"/>
+  <path d="M196 120L284 164V216L336 242L240 298L144 156L196 182Z" fill="var(--bx-accent)"/>
+  <path d="M196 120L228 104L316 148L284 164Z" fill="var(--bx-canvas)"/>
+  <path d="M196 150V182L144 156L176 140Z" fill="var(--bx-canvas)"/>
+  <use href="#block" y="98"/>
+  <use href="#block" y="74"/>
+  <use href="#block" y="46"/>
+  <g stroke-width="1">
+    <path d="M168 56V124M180 88V108M124 116V172M112 140V156M332 76V160M344 116V180M380 156V204"/>
+    <path d="M164 124H172M328 160H336M120 172H128M376 204H384"/>
+  </g>
+  <path d="M136 92V132M180 64V80M344 68V104M368 140V188" stroke="var(--bx-accent)" stroke-width="2"/>
+</svg>
