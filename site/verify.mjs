@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 // Match the project path on GitHub Pages. Only serve files in the build output.
 function preview() {
   const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
-    '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+    '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
   const root = fileURLToPath(new URL('../artifacts/pages/nanavar/', import.meta.url));
   const files = new Map();
   for (const name of readdirSync(root, { recursive: true })) {
@@ -68,10 +68,10 @@ async function verify(browser, base, lang, theme) {
   }
   await page.setViewportSize({ width: theme === 'dark' ? 375 : 1280, height: 900 });
   const image = page.locator('.shot:visible img');
-  assert.equal(await image.getAttribute('src'), lang === 'en' ? 'assets/nanavar.png' : '../assets/nanavar-fa.png');
+  assert.equal(await image.getAttribute('src'), lang === 'en' ? 'assets/nanavar.webp' : '../assets/nanavar-fa.webp');
   await image.evaluate(img => img.decode());
   await page.locator('input:checked').press('ArrowRight');
-  assert.equal(await image.getAttribute('src'), lang === 'en' ? 'assets/nanavar-fa.png' : '../assets/nanavar.png');
+  assert.equal(await image.getAttribute('src'), lang === 'en' ? 'assets/nanavar-fa.webp' : '../assets/nanavar.webp');
   await image.evaluate(img => img.decode());
   await page.addScriptTag({ content: axe.source });
   const violations = await page.evaluate(async () => {

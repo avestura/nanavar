@@ -4,7 +4,7 @@
 
 ## Publishing
 
-The site uses the editorial mode of [Boxy](https://github.com/avestura/boxy-design-skill/tree/79d9c6af3c54309b425ed3b76025e69ab49842e7/skills/boxy). The static build renders both languages from `site/page.mjs`, inlines the illustration and copies the two README screenshots from `docs/images`. Both pages work from the repository subpath. Only the appearance toggle needs JavaScript.
+The site uses the editorial mode of [Boxy](https://github.com/avestura/boxy-design-skill/tree/79d9c6af3c54309b425ed3b76025e69ab49842e7/skills/boxy). The static build renders both languages from `site/page.mjs`, inlines the illustration and converts the two README screenshots in `docs/images` to lossless WebP. Both pages work from the repository subpath. Only the appearance toggle needs JavaScript.
 
 The repository uses GitHub Actions as its Pages source. Changes under `site/`, the screenshots or the Pages workflow trigger the build. Pull requests run the tests. The main branch publishes the tested `artifacts/pages/nanavar` directory through the `github-pages` environment. To republish, run **Nanavar Pages** manually on main.
 
@@ -19,7 +19,7 @@ npm ci --prefix site --ignore-scripts
 npm --prefix site test
 ```
 
-For a preview, run `npm --prefix site run build` and serve `artifacts/pages` on localhost. Open `/nanavar/` and `/nanavar/fa/`. To exercise a deployment, set `SITE_URL` to its HTTPS address with a trailing slash and run `node site/verify.mjs`.
+After installing dependencies, run `npm --prefix site run build` and serve `artifacts/pages` on localhost. Open `/nanavar/` and `/nanavar/fa/`. To exercise a deployment, set `SITE_URL` to its HTTPS address with a trailing slash and run `node site/verify.mjs`.
 
 - [x] Strict Boxy checks for generated pages, scripts and styles.
 - [x] Browser checks at eight widths from 320 to 1440 pixels in light and dark mode.
@@ -28,4 +28,4 @@ For a preview, run `npm --prefix site run build` and serve `artifacts/pages` on 
 
 ## Assets
 
-The MIT-licensed styles, sprite and checker in `site/assets/boxy` and `site/boxy-check.mjs` come from the Boxy revision linked above. Preserve its license when updating these files. The locally hosted variable fonts are Fontsource 6.0.1 packages for Inter, Inter Tight, JetBrains Mono and Vazirmatn. Their SIL Open Font Licenses are included beside the fonts.
+The MIT-licensed styles, sprite and checker in `site/assets/boxy` and `site/boxy-check.mjs` come from the Boxy revision linked above. The component stylesheet includes only Button, Collapsed grid, Icon and Segmented control. Preserve the license when updating these files. The locally hosted variable fonts are Fontsource 6.0.1 packages for Inter, Inter Tight, JetBrains Mono and Vazirmatn. Their SIL Open Font Licenses are included beside the fonts.

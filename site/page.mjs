@@ -61,10 +61,10 @@ export function render(lang, illustration) {
         'همهٔ فایل‌ها را از حالت فشرده خارج کنید و Nanavar.exe را اجرا کنید. این نسخه از فهرست دانلودهای نسخهٔ نصبی استفاده می‌کند.')],
   ];
   const shots = [
-    ['en', 'nanavar.png', t('English · Light', 'انگلیسی · روشن'),
+    ['en', 'nanavar.webp', t('English · Light', 'انگلیسی · روشن'),
       t('Nanavar showing an active download, a paused file and scheduled transfers in English.',
         'نمای انگلیسی نان‌آور با دانلودهای در حال انجام، متوقف‌شده و زمان‌بندی‌شده.')],
-    ['fa', 'nanavar-fa.png', t('Persian · Dark', 'فارسی · تیره'),
+    ['fa', 'nanavar-fa.webp', t('Persian · Dark', 'فارسی · تیره'),
       t('Nanavar in Persian with right-to-left navigation, queues and tags in dark mode.',
         'نمای فارسی نان‌آور با چیدمان راست‌به‌چپ، صف‌ها و برچسب‌ها در حالت تیره.')],
   ];
